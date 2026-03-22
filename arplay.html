@@ -1,0 +1,3413 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ArPlay — La Communauté Football</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --green: #00e87a;
+        --green-dim: #00b85f;
+        --green-glow: rgba(0, 232, 122, 0.15);
+        --dark: #080c0a;
+        --dark2: #0e1410;
+        --dark3: #141a17;
+        --card: #111711;
+        --card2: #131a14;
+        --border: rgba(0, 232, 122, 0.12);
+        --border-hover: rgba(0, 232, 122, 0.3);
+        --text: #e8f0eb;
+        --muted: #6b7d72;
+        --white: #ffffff;
+        --transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--dark);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-weight: 300;
+        overflow-x: hidden;
+        cursor: none;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 1000;
+        opacity: 0.4;
+      }
+
+      /* CURSOR */
+      .cursor {
+        position: fixed;
+        width: 10px;
+        height: 10px;
+        background: var(--green);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9999;
+        transition: transform 0.1s ease;
+        mix-blend-mode: screen;
+      }
+      .cursor-ring {
+        position: fixed;
+        width: 34px;
+        height: 34px;
+        border: 1px solid rgba(0, 232, 122, 0.45);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9998;
+        transition: var(--transition);
+      }
+
+      /* SCROLL */
+      .scroll-progress {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 2px;
+        background: var(--green);
+        z-index: 9999;
+        width: 0%;
+        transition: width 0.1s linear;
+        box-shadow: 0 0 8px rgba(0, 232, 122, 0.6);
+      }
+      .back-top {
+        position: fixed;
+        bottom: 28px;
+        left: 28px;
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        cursor: none;
+        z-index: 800;
+        transition: var(--transition);
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      .back-top.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .back-top:hover {
+        border-color: var(--green);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      }
+
+      /* TOAST */
+      .toast-container {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .toast {
+        background: var(--card);
+        border: 1px solid var(--green);
+        border-radius: 10px;
+        padding: 12px 18px;
+        font-family: "Syne", sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        animation: toastIn 0.3s ease;
+        max-width: 300px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      }
+      .toast.out {
+        animation: toastOut 0.3s ease forwards;
+      }
+      @keyframes toastIn {
+        from {
+          opacity: 0;
+          transform: translateX(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+      @keyframes toastOut {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0;
+          transform: translateX(20px);
+        }
+      }
+
+      /* NAV */
+      nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 900;
+        padding: 18px 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: linear-gradient(
+          to bottom,
+          rgba(8, 12, 10, 0.97),
+          transparent
+        );
+        backdrop-filter: blur(14px);
+        border-bottom: 1px solid rgba(0, 232, 122, 0.06);
+        transition: var(--transition);
+      }
+      nav.scrolled {
+        background: rgba(8, 12, 10, 0.98);
+        padding: 14px 48px;
+        border-bottom-color: rgba(0, 232, 122, 0.1);
+      }
+      .logo {
+        font-family: "Bebas Neue", cursive;
+        font-size: 30px;
+        letter-spacing: 4px;
+        color: var(--white);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .logo span {
+        color: var(--green);
+      }
+      .logo-icon {
+        width: 34px;
+        height: 34px;
+        background: linear-gradient(135deg, var(--green), #00c96b);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        transition: transform 0.3s;
+      }
+      .logo:hover .logo-icon {
+        transform: rotate(15deg) scale(1.1);
+      }
+      .nav-links {
+        display: flex;
+        gap: 32px;
+        list-style: none;
+        align-items: center;
+      }
+      .nav-links a {
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s;
+        position: relative;
+        cursor: none;
+      }
+      .nav-links a::after {
+        content: "";
+        position: absolute;
+        bottom: -4px;
+        left: 0;
+        width: 0;
+        height: 1px;
+        background: var(--green);
+        transition: width 0.3s;
+      }
+      .nav-links a:hover,
+      .nav-links a.active {
+        color: var(--green);
+      }
+      .nav-links a:hover::after,
+      .nav-links a.active::after {
+        width: 100%;
+      }
+      .nav-right {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .nav-cta {
+        background: var(--green);
+        color: var(--dark) !important;
+        padding: 9px 22px;
+        border-radius: 40px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: none;
+        transition: var(--transition);
+      }
+      .nav-cta:hover {
+        background: var(--white);
+        transform: translateY(-1px);
+      }
+      .btn-login-nav {
+        font-family: "Syne", sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s;
+        padding: 8px 14px;
+        border-radius: 40px;
+        cursor: none;
+      }
+      .btn-login-nav:hover {
+        color: var(--green);
+        background: rgba(0, 232, 122, 0.08);
+      }
+
+      /* PROFILE BTN */
+      .profile-wrapper {
+        position: relative;
+      }
+      .profile-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: var(--card2);
+        border: 1.5px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: none;
+        transition: var(--transition);
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      .profile-btn:hover {
+        border-color: var(--green);
+        transform: scale(1.07);
+        box-shadow: 0 0 14px rgba(0, 232, 122, 0.25);
+      }
+      .profile-btn svg {
+        width: 18px;
+        height: 18px;
+        fill: var(--muted);
+        transition: fill 0.2s;
+      }
+      .profile-btn:hover svg,
+      .profile-btn.connected svg {
+        fill: var(--green);
+      }
+      .profile-btn img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+      }
+      .profile-btn .pb-emoji {
+        font-size: 20px;
+        line-height: 1;
+      }
+      .profile-btn .pb-initials {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 13px;
+        color: var(--green);
+      }
+      .profile-btn.connected {
+        border-color: var(--green);
+        background: rgba(0, 232, 122, 0.1);
+      }
+      .profile-dot {
+        position: absolute;
+        bottom: 1px;
+        right: 1px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--green);
+        border: 1.5px solid var(--dark);
+        display: none;
+        z-index: 2;
+      }
+      .profile-btn.connected .profile-dot {
+        display: block;
+      }
+
+      /* PROFILE DROPDOWN */
+      .profile-dropdown {
+        position: absolute;
+        top: calc(100% + 12px);
+        right: 0;
+        width: 260px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 8px;
+        opacity: 0;
+        transform: translateY(-8px) scale(0.97);
+        pointer-events: none;
+        transition: all 0.2s ease;
+        box-shadow:
+          0 20px 60px rgba(0, 0, 0, 0.5),
+          0 0 0 1px rgba(0, 232, 122, 0.05);
+        z-index: 999;
+      }
+      .profile-dropdown::before {
+        content: "";
+        position: absolute;
+        top: -6px;
+        right: 13px;
+        width: 11px;
+        height: 11px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-bottom: none;
+        border-right: none;
+        transform: rotate(45deg);
+      }
+      .profile-dropdown.open {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        pointer-events: all;
+      }
+      .dropdown-header {
+        padding: 12px 12px 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        margin-bottom: 6px;
+      }
+      .dropdown-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: rgba(0, 232, 122, 0.1);
+        border: 1.5px solid rgba(0, 232, 122, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        margin-bottom: 8px;
+        overflow: hidden;
+      }
+      .dropdown-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+      }
+      .dropdown-avatar .da-initials {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 15px;
+        color: var(--green);
+      }
+      .dropdown-name {
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--white);
+      }
+      .dropdown-email {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 2px;
+        word-break: break-all;
+      }
+      .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+        font-size: 12px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-decoration: none;
+        cursor: none;
+        transition: all 0.15s;
+      }
+      .dropdown-item svg {
+        width: 15px;
+        height: 15px;
+        fill: currentColor;
+        flex-shrink: 0;
+      }
+      .dropdown-item:hover {
+        background: rgba(0, 232, 122, 0.07);
+        color: var(--text);
+      }
+      .dropdown-item.danger:hover {
+        background: rgba(255, 50, 50, 0.08);
+        color: #ff6060;
+      }
+      .dropdown-divider {
+        height: 1px;
+        background: rgba(255, 255, 255, 0.05);
+        margin: 6px 0;
+      }
+      .dropdown-guest-cta {
+        display: block;
+        text-align: center;
+        background: var(--green);
+        color: var(--dark);
+        padding: 10px;
+        border-radius: 8px;
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: none;
+        transition: background 0.2s;
+        margin-top: 6px;
+      }
+      .dropdown-guest-cta:hover {
+        background: var(--white);
+      }
+
+      /* HERO */
+      .hero {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        padding: 120px 48px 80px;
+        position: relative;
+        overflow: hidden;
+        gap: 60px;
+      }
+      .hero-bg {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(
+            ellipse 60% 80% at 70% 50%,
+            rgba(0, 232, 122, 0.07) 0%,
+            transparent 70%
+          ),
+          radial-gradient(
+            ellipse 40% 40% at 20% 80%,
+            rgba(0, 232, 122, 0.04) 0%,
+            transparent 60%
+          );
+      }
+      .field-lines {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 55%;
+        opacity: 0.06;
+        overflow: hidden;
+      }
+      .field-lines svg {
+        width: 100%;
+        height: 100%;
+      }
+      .hero-content {
+        position: relative;
+        z-index: 2;
+      }
+      .hero-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(0, 232, 122, 0.1);
+        border: 1px solid rgba(0, 232, 122, 0.2);
+        border-radius: 100px;
+        padding: 6px 16px;
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--green);
+        margin-bottom: 32px;
+        animation: fadeUp 0.8s ease both;
+      }
+      .hero-tag::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        background: var(--green);
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.5;
+          transform: scale(0.8);
+        }
+      }
+      .hero h1 {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(70px, 8vw, 120px);
+        line-height: 0.92;
+        letter-spacing: 2px;
+        color: var(--white);
+        margin-bottom: 28px;
+        animation: fadeUp 0.8s 0.1s ease both;
+      }
+      .hero h1 em {
+        font-style: normal;
+        color: var(--green);
+        display: block;
+      }
+      .hero-desc {
+        font-size: 17px;
+        line-height: 1.7;
+        color: var(--muted);
+        max-width: 480px;
+        margin-bottom: 44px;
+        animation: fadeUp 0.8s 0.2s ease both;
+        font-weight: 400;
+      }
+      .hero-actions {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        animation: fadeUp 0.8s 0.3s ease both;
+      }
+      .btn-primary {
+        background: var(--green);
+        color: var(--dark);
+        padding: 16px 36px;
+        border-radius: 40px;
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        transition: var(--transition);
+        border: none;
+        cursor: none;
+        display: inline-block;
+      }
+      .btn-primary:hover {
+        background: var(--white);
+        transform: translateY(-2px);
+        box-shadow: 0 12px 40px rgba(0, 232, 122, 0.3);
+      }
+      .btn-ghost {
+        color: var(--text);
+        padding: 16px 32px;
+        border-radius: 40px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: var(--transition);
+        display: inline-block;
+        cursor: none;
+      }
+      .btn-ghost:hover {
+        border-color: var(--green);
+        color: var(--green);
+        transform: translateY(-2px);
+      }
+      .hero-stats {
+        display: flex;
+        gap: 40px;
+        margin-top: 64px;
+        animation: fadeUp 0.8s 0.4s ease both;
+      }
+      .stat-num {
+        font-family: "Bebas Neue", cursive;
+        font-size: 42px;
+        color: var(--white);
+        letter-spacing: 2px;
+        line-height: 1;
+        transition:
+          color 0.4s,
+          text-shadow 0.4s;
+      }
+      .stat-num span {
+        color: var(--green);
+      }
+      .stat-label {
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-top: 4px;
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+        transition: color 0.3s;
+      }
+      .like-stat {
+        cursor: pointer !important;
+        user-select: none;
+      }
+      .like-stat:hover .stat-num {
+        text-shadow: 0 0 20px rgba(0, 232, 122, 0.5);
+        color: var(--green);
+      }
+      .like-stat:hover .stat-label,
+      .like-stat.liked .stat-label {
+        color: var(--green);
+      }
+      .like-stat.liked .stat-num {
+        color: var(--green);
+      }
+      @keyframes heartPop {
+        0% {
+          transform: scale(1);
+        }
+        40% {
+          transform: scale(1.4);
+        }
+        70% {
+          transform: scale(0.9);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .like-stat.liked {
+        animation: heartPop 0.5s ease;
+      }
+
+      /* HERO VISUAL */
+      .hero-visual {
+        position: relative;
+        z-index: 2;
+        animation: fadeUp 0.8s 0.2s ease both;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .hero-card-main {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px;
+        position: relative;
+        overflow: hidden;
+      }
+      .hero-card-main::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--green),
+          transparent
+        );
+      }
+      .player-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 11px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        transition: all 0.5s ease;
+      }
+      .player-row:last-child {
+        border-bottom: none;
+      }
+      .player-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        flex-shrink: 0;
+      }
+      .player-info {
+        flex: 1;
+      }
+      .player-name {
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--white);
+      }
+      .player-role {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .player-rating {
+        font-family: "Bebas Neue", cursive;
+        font-size: 22px;
+        letter-spacing: 1px;
+        transition: all 0.3s;
+      }
+      .rating-high {
+        color: var(--green);
+      }
+      .rating-mid {
+        color: #ffb800;
+      }
+      .hero-cards-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .mini-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+        transition: border-color 0.2s;
+      }
+      .mini-card:hover {
+        border-color: var(--border-hover);
+      }
+      .mini-card-icon {
+        font-size: 22px;
+        margin-bottom: 8px;
+      }
+      .mini-card-num {
+        font-family: "Bebas Neue", cursive;
+        font-size: 30px;
+        color: var(--white);
+        letter-spacing: 2px;
+        transition: color 0.3s;
+      }
+      .mini-card-label {
+        font-size: 10px;
+        color: var(--muted);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-top: 2px;
+      }
+      .live-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 50, 50, 0.1);
+        border: 1px solid rgba(255, 50, 50, 0.3);
+        border-radius: 100px;
+        padding: 4px 12px;
+        font-size: 10px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #ff5050;
+      }
+      .live-dot {
+        width: 6px;
+        height: 6px;
+        background: #ff5050;
+        border-radius: 50%;
+        animation: pulse 1s infinite;
+      }
+
+      /* ANIMATIONS */
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes rowFlash {
+        0% {
+          background: rgba(0, 232, 122, 0.1);
+        }
+        100% {
+          background: transparent;
+        }
+      }
+      @keyframes scoreFlash {
+        0% {
+          border-color: var(--green);
+          box-shadow: 0 0 20px rgba(0, 232, 122, 0.3);
+        }
+        100% {
+          border-color: var(--border);
+          box-shadow: none;
+        }
+      }
+      @keyframes updFlash {
+        0% {
+          background: rgba(0, 232, 122, 0.08);
+          border-radius: 6px;
+        }
+        100% {
+          background: transparent;
+        }
+      }
+      @keyframes gridPulse {
+        0% {
+          transform: scale(1);
+        }
+        40% {
+          transform: scale(1.03);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .updated-flash {
+        animation: updFlash 0.9s ease;
+      }
+      .grid-pulse {
+        animation: gridPulse 0.6s ease;
+      }
+
+      /* SECTIONS */
+      section {
+        padding: 100px 48px;
+      }
+      .section-label {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: var(--green);
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .section-label::before {
+        content: "";
+        display: block;
+        width: 30px;
+        height: 1px;
+        background: var(--green);
+      }
+      .section-title {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(44px, 5vw, 72px);
+        line-height: 1;
+        letter-spacing: 2px;
+        color: var(--white);
+        margin-bottom: 20px;
+      }
+      .section-title em {
+        color: var(--green);
+        font-style: normal;
+      }
+      .section-desc {
+        font-size: 16px;
+        color: var(--muted);
+        max-width: 520px;
+        line-height: 1.7;
+      }
+
+      /* FEATURES */
+      .features-section {
+        background: var(--dark2);
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+      }
+      .features-header {
+        max-width: 560px;
+        margin-bottom: 72px;
+      }
+      .features-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1px;
+        background: var(--border);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .feature-card {
+        background: var(--card);
+        padding: 40px 32px;
+        transition: background 0.3s;
+        position: relative;
+        overflow: hidden;
+      }
+      .feature-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--green);
+        transform: scaleX(0);
+        transition: transform 0.3s;
+        transform-origin: left;
+      }
+      .feature-card:hover {
+        background: rgba(0, 232, 122, 0.04);
+      }
+      .feature-card:hover::before {
+        transform: scaleX(1);
+      }
+      .feature-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 10px;
+        background: rgba(0, 232, 122, 0.08);
+        border: 1px solid rgba(0, 232, 122, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        margin-bottom: 22px;
+        transition: transform 0.3s;
+      }
+      .feature-card:hover .feature-icon {
+        transform: scale(1.1) rotate(-5deg);
+      }
+      .feature-title {
+        font-family: "Syne", sans-serif;
+        font-size: 17px;
+        font-weight: 800;
+        color: var(--white);
+        margin-bottom: 10px;
+      }
+      .feature-desc {
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      /* STORY */
+      .story-section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 80px;
+        align-items: center;
+      }
+      .story-img-main {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        height: 460px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 100px;
+        position: relative;
+        overflow: hidden;
+      }
+      .story-img-main::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle at 50% 50%,
+          rgba(0, 232, 122, 0.08) 0%,
+          transparent 70%
+        );
+      }
+      .story-img-overlay {
+        position: absolute;
+        bottom: 24px;
+        left: 24px;
+        right: 24px;
+        background: rgba(8, 12, 10, 0.85);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .story-year {
+        font-family: "Bebas Neue", cursive;
+        font-size: 36px;
+        color: var(--green);
+        letter-spacing: 2px;
+      }
+      .story-text {
+        font-size: 16px;
+        line-height: 1.8;
+        color: var(--muted);
+        margin-bottom: 24px;
+      }
+      .timeline {
+        margin-top: 40px;
+        position: relative;
+        padding-left: 24px;
+      }
+      .timeline::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 8px;
+        bottom: 8px;
+        width: 1px;
+        background: linear-gradient(to bottom, var(--green), transparent);
+      }
+      .timeline-item {
+        margin-bottom: 28px;
+        position: relative;
+      }
+      .timeline-item::before {
+        content: "";
+        position: absolute;
+        left: -28px;
+        top: 6px;
+        width: 8px;
+        height: 8px;
+        background: var(--green);
+        border-radius: 50%;
+        box-shadow: 0 0 12px rgba(0, 232, 122, 0.5);
+      }
+      .timeline-date {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--green);
+        margin-bottom: 4px;
+      }
+      .timeline-text {
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .timeline-text strong {
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      /* VALUES */
+      .values-section {
+        background: var(--dark3);
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+      }
+      .values-header {
+        text-align: center;
+        margin-bottom: 72px;
+      }
+      .values-header .section-label {
+        justify-content: center;
+      }
+      .values-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
+      }
+      .value-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 36px 28px;
+        text-align: center;
+        transition: var(--transition);
+        cursor: default;
+      }
+      .value-card:hover {
+        transform: translateY(-6px);
+        border-color: rgba(0, 232, 122, 0.3);
+        box-shadow:
+          0 20px 60px rgba(0, 0, 0, 0.4),
+          0 0 0 1px rgba(0, 232, 122, 0.1);
+      }
+      .value-emoji {
+        font-size: 36px;
+        margin-bottom: 20px;
+        display: block;
+      }
+      .value-title {
+        font-family: "Bebas Neue", cursive;
+        font-size: 24px;
+        letter-spacing: 2px;
+        color: var(--white);
+        margin-bottom: 12px;
+      }
+      .value-desc {
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      /* MATCHES */
+      .matches-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 48px;
+      }
+      .matches-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+      .match-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px;
+        transition: var(--transition);
+        position: relative;
+        overflow: hidden;
+      }
+      .match-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle at 50% 0%,
+          rgba(0, 232, 122, 0.04) 0%,
+          transparent 60%
+        );
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+      .match-card:hover {
+        border-color: rgba(0, 232, 122, 0.25);
+        transform: translateY(-3px);
+      }
+      .match-card:hover::before {
+        opacity: 1;
+      }
+      .match-card.realtime-updated {
+        animation: scoreFlash 0.6s ease;
+      }
+      .match-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+      .match-type {
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .match-date {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .match-teams {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+      .team {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+      }
+      .team-badge {
+        width: 48px;
+        height: 48px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+      }
+      .team-name {
+        font-family: "Syne", sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--white);
+        text-align: center;
+      }
+      .match-score {
+        font-family: "Bebas Neue", cursive;
+        font-size: 40px;
+        letter-spacing: 4px;
+        color: var(--white);
+        text-align: center;
+        line-height: 1;
+        transition: all 0.3s;
+      }
+      .match-score.live {
+        color: var(--green);
+      }
+      .match-score span {
+        color: var(--muted);
+        font-size: 28px;
+      }
+      .match-score.score-bump {
+        transform: scale(1.2);
+        color: var(--green);
+      }
+      .match-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.04);
+      }
+      .match-location {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .match-time {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        color: #ff5050;
+        letter-spacing: 1px;
+      }
+
+      /* LEADERBOARD */
+      .leaderboard-section {
+        background: var(--dark2);
+        border-top: 1px solid var(--border);
+      }
+      .leaderboard-wrapper {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 60px;
+        align-items: start;
+      }
+      .leaderboard-table {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .table-header {
+        display: grid;
+        grid-template-columns: 40px 1fr 60px 60px 60px;
+        gap: 12px;
+        padding: 14px 20px;
+        background: rgba(0, 232, 122, 0.05);
+        border-bottom: 1px solid var(--border);
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .table-row {
+        display: grid;
+        grid-template-columns: 40px 1fr 60px 60px 60px;
+        gap: 12px;
+        padding: 13px 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        align-items: center;
+        transition: background 0.2s;
+      }
+      .table-row:hover {
+        background: rgba(0, 232, 122, 0.03);
+      }
+      .table-row:last-child {
+        border-bottom: none;
+      }
+      .table-row.row-updated {
+        animation: rowFlash 0.8s ease;
+      }
+      .rank {
+        font-family: "Bebas Neue", cursive;
+        font-size: 18px;
+        color: var(--muted);
+        letter-spacing: 1px;
+      }
+      .rank.top {
+        color: var(--green);
+      }
+      .player-cell {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .player-av {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+      .player-n {
+        font-family: "Syne", sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--white);
+      }
+      .player-pos {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .cell-num {
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--text);
+        text-align: center;
+        transition: all 0.3s;
+      }
+      .cell-num.green {
+        color: var(--green);
+      }
+      .filter-btn {
+        background: transparent;
+        color: var(--muted);
+        border: 1px solid var(--border);
+        padding: 8px 20px;
+        border-radius: 40px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .filter-btn.active,
+      .filter-btn:hover {
+        background: var(--green);
+        color: var(--dark);
+        border-color: var(--green);
+      }
+
+      /* REALTIME STATUS */
+      .realtime-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .realtime-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .realtime-status.connected .realtime-dot {
+        background: var(--green);
+        animation: pulse 2s infinite;
+      }
+      .realtime-status.connected {
+        color: var(--green);
+      }
+
+      /* COMMUNITY */
+      .community-section {
+        text-align: center;
+        padding: 120px 48px;
+        background: var(--dark);
+        position: relative;
+        overflow: hidden;
+      }
+      .community-bg {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 80% 60% at 50% 50%,
+          rgba(0, 232, 122, 0.05) 0%,
+          transparent 70%
+        );
+        pointer-events: none;
+      }
+      .community-section .section-label {
+        justify-content: center;
+      }
+      .community-section .section-title {
+        font-size: clamp(50px, 7vw, 100px);
+        margin: 0 auto 24px;
+      }
+      .community-text {
+        font-size: 17px;
+        color: var(--muted);
+        max-width: 560px;
+        margin: 0 auto 52px;
+        line-height: 1.7;
+      }
+      .community-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 12px;
+        max-width: 800px;
+        margin: 0 auto 60px;
+      }
+      .community-avatar {
+        aspect-ratio: 1;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        transition: var(--transition);
+      }
+      .community-avatar:hover {
+        transform: scale(1.08);
+        border-color: var(--border-hover);
+      }
+
+      /* CTA */
+      .cta-section {
+        background: var(--green);
+        padding: 80px 48px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 40px;
+      }
+      .cta-title {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(36px, 4vw, 60px);
+        color: var(--dark);
+        letter-spacing: 2px;
+        line-height: 1.1;
+      }
+      .cta-sub {
+        font-size: 16px;
+        color: rgba(8, 12, 10, 0.6);
+        margin-top: 8px;
+      }
+      .btn-dark {
+        background: var(--dark);
+        color: var(--green);
+        padding: 18px 40px;
+        border-radius: 40px;
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: var(--transition);
+        border: none;
+        cursor: none;
+      }
+      .btn-dark:hover {
+        background: rgba(8, 12, 10, 0.8);
+        transform: translateY(-2px);
+      }
+
+      /* FOOTER */
+      footer {
+        background: var(--dark2);
+        border-top: 1px solid var(--border);
+        padding: 60px 48px 32px;
+      }
+      .footer-top {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 48px;
+        margin-bottom: 48px;
+      }
+      .footer-logo {
+        font-family: "Bebas Neue", cursive;
+        font-size: 28px;
+        letter-spacing: 4px;
+        color: var(--white);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+        text-decoration: none;
+      }
+      .footer-logo span {
+        color: var(--green);
+      }
+      .footer-tagline {
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.7;
+        max-width: 260px;
+        margin-bottom: 24px;
+      }
+      .socials {
+        display: flex;
+        gap: 10px;
+      }
+      .social-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        transition: var(--transition);
+        text-decoration: none;
+        cursor: none;
+        color: var(--muted);
+      }
+      .social-btn:hover {
+        border-color: var(--green);
+        color: var(--green);
+        transform: translateY(-2px);
+      }
+      .footer-col h4 {
+        font-family: "Syne", sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 20px;
+      }
+      .footer-col ul {
+        list-style: none;
+      }
+      .footer-col ul li {
+        margin-bottom: 10px;
+      }
+      .footer-col ul a {
+        font-size: 14px;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s;
+        cursor: none;
+      }
+      .footer-col ul a:hover {
+        color: var(--green);
+      }
+      .footer-bottom {
+        padding-top: 28px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .footer-copy {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .footer-copy span {
+        color: var(--green);
+      }
+      .footer-bottom a {
+        font-size: 13px;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s;
+        cursor: none;
+      }
+      .footer-bottom a:hover {
+        color: var(--green);
+      }
+
+      /* REVEAL */
+      .reveal {
+        opacity: 0;
+        transform: translateY(40px);
+        transition:
+          opacity 0.7s ease,
+          transform 0.7s ease;
+      }
+      .reveal.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* RESPONSIVE */
+      @media (max-width: 900px) {
+        nav {
+          padding: 16px 24px;
+        }
+        .nav-links {
+          display: none;
+        }
+        .hero {
+          grid-template-columns: 1fr;
+          padding: 100px 24px 60px;
+          gap: 40px;
+        }
+        .hero-visual {
+          display: none;
+        }
+        section {
+          padding: 72px 24px;
+        }
+        .features-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .story-section {
+          grid-template-columns: 1fr;
+          gap: 40px;
+        }
+        .story-image {
+          display: none;
+        }
+        .values-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .matches-grid {
+          grid-template-columns: 1fr;
+        }
+        .leaderboard-wrapper {
+          grid-template-columns: 1fr;
+        }
+        .community-grid {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .cta-section {
+          grid-template-columns: 1fr;
+          text-align: center;
+        }
+        .footer-top {
+          grid-template-columns: 1fr 1fr;
+          gap: 36px;
+        }
+        .footer-bottom {
+          flex-direction: column;
+          gap: 12px;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-progress" id="scrollProgress"></div>
+    <div class="cursor" id="cursor"></div>
+    <div class="cursor-ring" id="cursorRing"></div>
+    <div class="toast-container" id="toastContainer"></div>
+    <button
+      class="back-top"
+      id="backTop"
+      onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+    >
+      ↑
+    </button>
+
+    <!-- NAV -->
+    <nav id="navbar">
+      <a href="#" class="logo"
+        ><div class="logo-icon">⚽</div>
+        Ar<span>Play</span></a
+      >
+      <ul class="nav-links">
+        <li><a href="arplay.html" class="active">Accueil</a></li>
+        <li><a href="mission.html">Mission</a></li>
+        <li><a href="histoire.html">Histoire</a></li>
+        <li>
+          <a href="matchs.html" class="protected" data-section="Matchs"
+            >Matchs</a
+          >
+        </li>
+        <li>
+          <a href="classement.html" class="protected" data-section="Classement"
+            >Classement</a
+          >
+        </li>
+        <li>
+          <a href="communaute.html" class="protected" data-section="Communauté"
+            >Communauté</a
+          >
+        </li>
+      </ul>
+      <div class="nav-right" id="navRight"></div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero" id="accueil">
+      <div class="hero-bg"></div>
+      <div class="field-lines">
+        <svg viewBox="0 0 600 800" fill="none">
+          <rect
+            x="20"
+            y="20"
+            width="560"
+            height="760"
+            stroke="#00E87A"
+            stroke-width="2"
+          />
+          <line
+            x1="20"
+            y1="400"
+            x2="580"
+            y2="400"
+            stroke="#00E87A"
+            stroke-width="1.5"
+          />
+          <circle
+            cx="300"
+            cy="400"
+            r="80"
+            stroke="#00E87A"
+            stroke-width="1.5"
+          />
+          <rect
+            x="200"
+            y="20"
+            width="200"
+            height="120"
+            stroke="#00E87A"
+            stroke-width="1.5"
+          />
+          <rect
+            x="200"
+            y="660"
+            width="200"
+            height="120"
+            stroke="#00E87A"
+            stroke-width="1.5"
+          />
+          <rect
+            x="100"
+            y="20"
+            width="400"
+            height="200"
+            stroke="#00E87A"
+            stroke-width="1.5"
+          />
+          <rect
+            x="100"
+            y="580"
+            width="400"
+            height="200"
+            stroke="#00E87A"
+            stroke-width="1.5"
+          />
+          <circle cx="300" cy="400" r="3" fill="#00E87A" />
+          <circle cx="300" cy="120" r="3" fill="#00E87A" />
+          <circle cx="300" cy="680" r="3" fill="#00E87A" />
+        </svg>
+      </div>
+      <div class="hero-content">
+        <div class="hero-tag">Plateforme Football 2026</div>
+        <h1>Joue.<em>Connecte.</em>Gagne.</h1>
+        <p class="hero-desc">
+          ArPlay est la communauté football qui rassemble les joueurs du monde
+          entier. Organise tes matchs, suis tes stats et progresse avec des
+          milliers de passionnés.
+        </p>
+        <div class="hero-actions">
+          <a href="rejoindre.html" class="btn-primary" id="heroCtaBtn"
+            >Rejoindre gratuitement</a
+          >
+          <a href="mission.html" class="btn-ghost">Découvrir →</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-item">
+            <div class="stat-num" id="statJoueurs">—</div>
+            <div class="stat-label">Joueurs actifs</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-num" id="statMatchs">—</div>
+            <div class="stat-label">Matchs joués</div>
+          </div>
+          <div
+            class="stat-item like-stat"
+            id="statSatisfactionItem"
+            onclick="likeArPlay()"
+            title="Satisfaction des joueurs"
+          >
+            <div class="stat-num" id="statSatisfaction">—</div>
+            <div class="stat-label">Satisfaction</div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-card-main">
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              margin-bottom: 4px;
+            "
+          >
+            <div class="live-badge" style="margin: 0">
+              <div class="live-dot"></div>
+              En direct
+            </div>
+            <div
+              id="liveCount"
+              style="
+                font-family: &quot;Syne&quot;, sans-serif;
+                font-size: 10px;
+                font-weight: 700;
+                color: var(--muted);
+                letter-spacing: 1px;
+              "
+            ></div>
+          </div>
+          <div id="livePlayersList">
+            <div
+              style="
+                padding: 20px 0;
+                text-align: center;
+                color: var(--muted);
+                font-size: 12px;
+              "
+            >
+              Chargement...
+            </div>
+          </div>
+        </div>
+        <div class="hero-cards-row">
+          <div class="mini-card">
+            <div class="mini-card-icon">🏆</div>
+            <div class="mini-card-num" id="statTournois">—</div>
+            <div class="mini-card-label">Tournois actifs</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-card-icon">⚡</div>
+            <div class="mini-card-num" id="statMatchsMois">—</div>
+            <div class="mini-card-label">Matchs ce mois</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MISSION -->
+    <section class="features-section" id="mission">
+      <div class="features-header reveal">
+        <div class="section-label">Notre mission</div>
+        <h2 class="section-title">Tout ce dont tu as <em>besoin</em></h2>
+        <p class="section-desc">
+          Quatre piliers fondateurs qui guident tout ce que nous construisons
+          pour la communauté ArPlay.
+        </p>
+      </div>
+      <div class="features-grid reveal">
+        <div class="feature-card">
+          <div class="feature-icon">🤝</div>
+          <div class="feature-title">Connecter</div>
+          <p class="feature-desc">
+            Rassembler les footballeurs de tous horizons et créer des liens
+            durables autour de la passion du football.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📈</div>
+          <div class="feature-title">Progresser</div>
+          <p class="feature-desc">
+            Offrir des outils et des ressources pour aider chaque joueur à
+            améliorer son niveau et atteindre ses objectifs.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🌟</div>
+          <div class="feature-title">Célébrer</div>
+          <p class="feature-desc">
+            Mettre en lumière les talents, les exploits et les moments forts de
+            notre communauté grandissante.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">💬</div>
+          <div class="feature-title">Partager</div>
+          <p class="feature-desc">
+            Créer un espace d'échange bienveillant où l'entraide et le fair-play
+            sont au cœur de chaque interaction.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTOIRE -->
+    <section id="histoire" style="padding: 100px 48px">
+      <div class="story-section">
+        <div class="story-image reveal">
+          <div class="story-img-main">
+            ⚽
+            <div class="story-img-overlay">
+              <div class="story-year" id="storyYear">2026</div>
+              <div>
+                <div
+                  style="
+                    font-family: &quot;Syne&quot;, sans-serif;
+                    font-weight: 700;
+                    font-size: 14px;
+                    color: var(--text);
+                  "
+                  id="storyOverlayTitle"
+                >
+                  En cours de création
+                </div>
+                <div
+                  style="font-size: 13px; color: var(--muted)"
+                  id="storyOverlaySub"
+                >
+                  Le projet prend forme
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="story-content reveal">
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 14px;
+              margin-bottom: 16px;
+            "
+          >
+            <div class="section-label" style="margin: 0">Notre histoire</div>
+            <div
+              class="realtime-status"
+              id="histoireStatus"
+              style="font-size: 10px"
+            >
+              <div class="realtime-dot"></div>
+              <span>En développement</span>
+            </div>
+          </div>
+          <h2 class="section-title" id="storyTitle">
+            Une histoire qui <em>s'écrit en ce moment</em>
+          </h2>
+          <div id="storyTexts">
+            <p class="story-text">
+              ArPlay est actuellement en cours de création. Le projet a débuté
+              en <strong>février 2026</strong>, animé par une passion commune
+              pour le football et la volonté de créer une communauté où chaque
+              joueur pourra se retrouver, partager et progresser.
+            </p>
+            <p class="story-text">
+              Nous avons identifié un besoin : une plateforme dédiée aux
+              footballeurs amateurs, un espace où ils pourront se connecter,
+              organiser des matchs, suivre leurs statistiques et vivre
+              pleinement leur passion.
+            </p>
+            <p class="story-text" style="color: var(--green); font-weight: 500">
+              🚧 Le site est en cours de développement. Revenez bientôt pour
+              découvrir la version finale !
+            </p>
+          </div>
+          <div class="timeline" id="storyTimeline">
+            <div class="timeline-item">
+              <div class="timeline-date">Février 2026</div>
+              <div class="timeline-text">
+                <strong>Début du projet</strong> — Les premières idées et la
+                conception d'ArPlay commencent. L'aventure débute.
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-date">Mars 2026</div>
+              <div class="timeline-text">
+                <strong>Développement en cours</strong> — La plateforme prend
+                forme. Interface, fonctionnalités, communauté : tout est en
+                construction.
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-date">Prochainement</div>
+              <div class="timeline-text">
+                <strong>Lancement à venir</strong> — La version bêta d'ArPlay
+                sera bientôt disponible. Rejoignez-nous pour être parmi les
+                premiers !
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VALEURS -->
+    <section class="values-section" id="valeurs">
+      <div class="values-header reveal">
+        <div class="section-label">Ce qui nous définit</div>
+        <h2 class="section-title">Nos <em>valeurs</em></h2>
+        <p class="section-desc" style="margin: 0 auto">
+          Les principes qui guident chaque décision, chaque interaction, chaque
+          ligne de code.
+        </p>
+      </div>
+      <div class="values-grid reveal">
+        <div class="value-card">
+          <span class="value-emoji">🤜</span>
+          <div class="value-title">Fair-Play</div>
+          <p class="value-desc">
+            Le respect des règles, des adversaires et des arbitres est au cœur
+            de notre communauté. Toujours.
+          </p>
+        </div>
+        <div class="value-card">
+          <span class="value-emoji">🔗</span>
+          <div class="value-title">Esprit d'équipe</div>
+          <p class="value-desc">
+            Ensemble, on va plus loin. Nous encourageons la collaboration et
+            l'entraide entre tous les membres.
+          </p>
+        </div>
+        <div class="value-card">
+          <span class="value-emoji">🔥</span>
+          <div class="value-title">Passion</div>
+          <p class="value-desc">
+            Le football est plus qu'un sport, c'est une passion qui nous anime
+            et nous rassemble au quotidien.
+          </p>
+        </div>
+        <div class="value-card">
+          <span class="value-emoji">🎯</span>
+          <div class="value-title">Excellence</div>
+          <p class="value-desc">
+            Nous visons toujours plus haut, dans la qualité de la plateforme
+            comme dans l'accompagnement des joueurs.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MATCHS -->
+    <section id="matchs">
+      <div class="matches-header reveal">
+        <div>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 16px;
+              margin-bottom: 8px;
+            "
+          >
+            <div class="section-label" style="margin: 0">Matchs récents</div>
+            <div class="realtime-status" id="matchesStatus">
+              <div class="realtime-dot"></div>
+              <span>Connexion...</span>
+            </div>
+          </div>
+          <h2 class="section-title">Résultats & <em>Prochains matchs</em></h2>
+        </div>
+        <a href="matchs.html" class="btn-ghost" style="white-space: nowrap"
+          >Voir tout →</a
+        >
+      </div>
+      <div class="matches-grid reveal" id="matchesGrid">
+        <div
+          class="match-card"
+          style="grid-column: 1/-1; padding: 48px 24px; text-align: center"
+        >
+          <div
+            style="
+              display: inline-block;
+              width: 32px;
+              height: 32px;
+              border: 2px solid var(--border);
+              border-top-color: var(--green);
+              border-radius: 50%;
+              animation: spin 0.8s linear infinite;
+              margin-bottom: 16px;
+            "
+          ></div>
+          <div
+            style="
+              color: var(--muted);
+              font-size: 13px;
+              font-family: &quot;Syne&quot;, sans-serif;
+            "
+          >
+            Chargement des matchs...
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLASSEMENT -->
+    <section class="leaderboard-section" id="classement">
+      <div class="leaderboard-wrapper">
+        <div class="reveal">
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 16px;
+              margin-bottom: 8px;
+            "
+          >
+            <div class="section-label" style="margin: 0">Top joueurs</div>
+            <div class="realtime-status" id="leaderboardStatus">
+              <div class="realtime-dot"></div>
+              <span>Connexion...</span>
+            </div>
+          </div>
+          <h2 class="section-title">Classement <em>du mois</em></h2>
+          <p class="section-desc" style="margin-bottom: 36px">
+            Les meilleurs joueurs de la communauté ArPlay classés par
+            performance globale.
+          </p>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap">
+            <button
+              onclick="filterTable('all')"
+              id="btn-all"
+              class="filter-btn active"
+            >
+              Tous
+            </button>
+            <button
+              onclick="filterTable('Attaquant')"
+              id="btn-Attaquant"
+              class="filter-btn"
+            >
+              Attaquants
+            </button>
+            <button
+              onclick="filterTable('Milieu')"
+              id="btn-Milieu"
+              class="filter-btn"
+            >
+              Milieux
+            </button>
+          </div>
+        </div>
+        <div class="reveal">
+          <div class="leaderboard-table">
+            <div class="table-header">
+              <span>#</span><span>Joueur</span
+              ><span style="text-align: center">Matchs</span
+              ><span style="text-align: center">Buts</span
+              ><span style="text-align: center">Note</span>
+            </div>
+            <div id="leaderboardBody">
+              <div
+                style="
+                  padding: 24px;
+                  text-align: center;
+                  color: var(--muted);
+                  font-size: 13px;
+                "
+              >
+                Chargement du classement...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMMUNAUTÉ -->
+    <section class="community-section" id="communaute">
+      <div class="community-bg"></div>
+      <div style="position: relative; z-index: 2">
+        <div class="section-label reveal">Notre communauté</div>
+        <h2 class="section-title reveal" id="communityCount">
+          — joueurs,<br /><em>une passion</em>
+        </h2>
+        <p class="community-text reveal">
+          Des débutants aux passionnés, tous unis par l'amour du ballon rond.
+          Rejoins des milliers de joueurs qui font de leur passion un mode de
+          vie.
+        </p>
+        <div class="community-grid reveal" id="communityGrid">
+          <div class="community-avatar">⚽</div>
+          <div class="community-avatar">🏃</div>
+          <div class="community-avatar">🥅</div>
+          <div class="community-avatar">🏆</div>
+          <div class="community-avatar">⚡</div>
+          <div class="community-avatar">🎯</div>
+          <div class="community-avatar">👟</div>
+          <div class="community-avatar">🔥</div>
+          <div class="community-avatar">🌍</div>
+          <div class="community-avatar">🤝</div>
+        </div>
+        <div class="reveal">
+          <a
+            href="rejoindre.html"
+            class="btn-primary"
+            style="font-size: 14px; padding: 18px 48px"
+            >Rejoindre la communauté →</a
+          >
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-section" id="rejoindre">
+      <div class="reveal">
+        <h2 class="cta-title">Prêt à rejoindre<br />la communauté ?</h2>
+        <p class="cta-sub">
+          Inscription gratuite · Aucune carte requise · Rejoins en 2 minutes
+        </p>
+      </div>
+      <div class="reveal">
+        <a href="rejoindre.html" class="btn-dark" id="ctaBtn"
+          >Créer mon compte →</a
+        >
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      <div class="footer-top">
+        <div>
+          <a href="#" class="footer-logo"
+            ><div
+              class="logo-icon"
+              style="width: 28px; height: 28px; font-size: 14px"
+            >
+              ⚽
+            </div>
+            Ar<span>Play</span></a
+          >
+          <p class="footer-tagline">
+            La plateforme football qui connecte les joueurs du monde entier
+            depuis 2026.
+          </p>
+          <div class="socials">
+            <a href="#" class="social-btn">𝕏</a
+            ><a href="#" class="social-btn">📸</a
+            ><a href="#" class="social-btn">🎵</a
+            ><a href="#" class="social-btn">💼</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Plateforme</h4>
+          <ul>
+            <li>
+              <a href="trouver-match.html" class="protected"
+                >Trouver un match</a
+              >
+            </li>
+            <li>
+              <a href="creer-tournoi.html" class="protected"
+                >Créer un tournoi</a
+              >
+            </li>
+            <li>
+              <a href="mes-statistiques.html" class="protected"
+                >Mes statistiques</a
+              >
+            </li>
+            <li><a href="classement.html" class="protected">Classements</a></li>
+            <li><a href="equipes.html" class="protected">Équipes</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Communauté</h4>
+          <ul>
+            <li><a href="forum.html" class="protected">Forum</a></li>
+            <li><a href="blog.html" class="protected">Blog</a></li>
+            <li><a href="evenements.html" class="protected">Événements</a></li>
+            <li><a href="academie.html" class="protected">Académie</a></li>
+            <li>
+              <a href="ambassadeurs.html" class="protected">Ambassadeurs</a>
+            </li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>À propos</h4>
+          <ul>
+            <li><a href="notre-histoire.html">Notre histoire</a></li>
+            <li><a href="valeurs.html">Valeurs</a></li>
+            <li><a href="carrieres.html">Carrières</a></li>
+            <li><a href="presse.html">Presse</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span class="footer-copy"
+          >© 2026 <span>ArPlay</span>. Tous droits réservés.</span
+        >
+        <div style="display: flex; gap: 24px">
+          <a href="confidentialite.html">Confidentialité</a
+          ><a href="cgu.html">CGU</a><a href="cookies.html">Cookies</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // ═══════════════════════════════════════════════════════════
+      // SUPABASE — Session persistante (localStorage natif)
+      // ═══════════════════════════════════════════════════════════
+      const { createClient } = supabase;
+      const sb = createClient(
+        "https://qwenoqeprbibwqfcaciu.supabase.co",
+        "sb_publishable_R8-i0r9wjxidY8_dlPrIrw_8QWpKH5c",
+        {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+          },
+        },
+      );
+
+      // ═══════════ UTILS ═══════════
+      function showToast(icon, msg, dur = 3500) {
+        const c = document.getElementById("toastContainer");
+        if (!c) return;
+        const t = document.createElement("div");
+        t.className = "toast";
+        t.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+        c.appendChild(t);
+        setTimeout(() => {
+          t.classList.add("out");
+          setTimeout(() => t.remove(), 300);
+        }, dur);
+      }
+      function setStatus(id, on) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle("connected", on);
+        el.querySelector("span").textContent = on
+          ? "Temps réel"
+          : "Reconnexion...";
+      }
+      function flash(el, cls) {
+        if (!el) return;
+        el.classList.remove(cls);
+        void el.offsetWidth;
+        el.classList.add(cls);
+        setTimeout(() => el.classList.remove(cls), 800);
+      }
+      function animateCount(el, from, to, fmt, dur = 1200) {
+        if (!el) return;
+        const t0 = performance.now();
+        const run = (now) => {
+          const p = Math.min((now - t0) / dur, 1),
+            e = 1 - Math.pow(1 - p, 4);
+          el.innerHTML = fmt(Math.round(from + (to - from) * e));
+          if (p < 1) requestAnimationFrame(run);
+        };
+        requestAnimationFrame(run);
+      }
+      const fmtPlain = (v) => `${v}`;
+      const fmtLike = (v) =>
+        v >= 1000
+          ? `${(v / 1000).toFixed(1)}<span>k %</span>`
+          : `${v}<span>%</span>`;
+
+      // ═══════════ NAV AUTH (rendu dynamique) ═══════════
+      // Priorité avatar : photo Google > emoji choisi > initiales
+      function buildAvatarInner(user, type = "btn") {
+        const meta = user ? user.user_metadata || {} : {};
+        const photo = meta.avatar_url || meta.picture || null;
+        const emoji = meta.emoji || null;
+        const name =
+          meta.full_name || meta.name || user?.email?.split("@")[0] || "";
+        const initials =
+          meta.initials ||
+          name
+            .split(" ")
+            .filter(Boolean)
+            .map((w) => w[0])
+            .join("")
+            .toUpperCase()
+            .slice(0, 2) ||
+          "?";
+        if (type === "btn") {
+          if (photo)
+            return `<img src="${photo}" alt="${name}" onerror="this.style.display='none'"><span class="pb-initials" style="display:none">${initials}</span>`;
+          if (emoji) return `<span class="pb-emoji">${emoji}</span>`;
+          return `<span class="pb-initials">${initials}</span>`;
+        } else {
+          // dropdown avatar
+          if (photo)
+            return `<img src="${photo}" alt="${name}" onerror="this.outerHTML='<span class=da-initials>${initials}</span>'">`;
+          if (emoji) return `<span style="font-size:22px">${emoji}</span>`;
+          return `<span class="da-initials">${initials}</span>`;
+        }
+      }
+
+      function renderNavAuth(user) {
+        const navRight = document.getElementById("navRight");
+        if (!navRight) return;
+        if (user) {
+          const meta = user.user_metadata || {};
+          const name =
+            meta.full_name ||
+            meta.name ||
+            user.email?.split("@")[0] ||
+            "Joueur";
+          const firstName = meta.first_name || name.split(" ")[0];
+          const btnInner =
+            buildAvatarInner(user, "btn") + `<div class="profile-dot"></div>`;
+          const dropAv = buildAvatarInner(user, "drop");
+          navRight.innerHTML = `
+        <div class="profile-wrapper" id="profileWrapper">
+          <button class="profile-btn connected" id="profileBtn" aria-label="Menu profil">${btnInner}</button>
+          <div class="profile-dropdown" id="profileDropdown">
+            <div class="dropdown-header">
+              <div class="dropdown-avatar">${dropAv}</div>
+              <div class="dropdown-name">${name}</div>
+              <div class="dropdown-email">${user.email || ""}</div>
+            </div>
+            <a href="mon-profil.html" class="dropdown-item protected">
+              <svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>Mon profil
+            </a>
+            <a href="mes-statistiques.html" class="dropdown-item protected">
+              <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>Mes statistiques
+            </a>
+            <a href="parametres.html" class="dropdown-item">
+              <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>Paramètres
+            </a>
+            <div class="dropdown-divider"></div>
+            <button onclick="signOut()" class="dropdown-item danger" style="width:100%;text-align:left;background:none;border:none;font-family:'Syne',sans-serif;cursor:none;">
+              <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>Déconnexion
+            </button>
+          </div>
+        </div>`;
+          // Adapter CTA hero + bas de page si connecté
+          const hb = document.getElementById("heroCtaBtn"),
+            cb = document.getElementById("ctaBtn");
+          if (hb) {
+            hb.textContent = `Bonjour ${firstName} →`;
+            hb.href = "mon-profil.html";
+          }
+          if (cb) {
+            cb.textContent = "Accéder à mon espace →";
+            cb.href = "mon-profil.html";
+          }
+        } else {
+          navRight.innerHTML = `
+        <a href="rejoindre.html" class="btn-login-nav">Connexion</a>
+        <a href="rejoindre.html" class="nav-cta">Rejoindre</a>`;
+        }
+        // Attacher events
+        const btn = document.getElementById("profileBtn"),
+          dd = document.getElementById("profileDropdown");
+        if (btn && dd)
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            dd.classList.toggle("open");
+          });
+        document.querySelectorAll("#navRight a.protected").forEach((link) => {
+          link.addEventListener("click", async (e) => {
+            e.preventDefault();
+            const {
+              data: { session },
+            } = await sb.auth.getSession();
+            window.location.href = session ? link.href : "rejoindre.html";
+          });
+        });
+        // Cursor sur nouveaux éléments
+        document
+          .querySelectorAll("#navRight a, #navRight button")
+          .forEach((el) => {
+            el.addEventListener("mouseenter", () => {
+              cursor.style.transform = "scale(2)";
+              ring.style.width = "48px";
+              ring.style.height = "48px";
+            });
+            el.addEventListener("mouseleave", () => {
+              cursor.style.transform = "scale(1)";
+              ring.style.width = "34px";
+              ring.style.height = "34px";
+            });
+          });
+      }
+
+      // Fermer dropdown au clic extérieur / Escape
+      document.addEventListener("click", (e) => {
+        const w = document.querySelector(".profile-wrapper");
+        if (w && !w.contains(e.target))
+          document.getElementById("profileDropdown")?.classList.remove("open");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape")
+          document.getElementById("profileDropdown")?.classList.remove("open");
+      });
+
+      async function signOut() {
+        await sb.auth.signOut();
+        showToast("👋", "Déconnecté avec succès !");
+        document.getElementById("profileDropdown")?.classList.remove("open");
+      }
+
+      // Supabase restaure la session depuis localStorage automatiquement
+      sb.auth.onAuthStateChange(async (event, session) => {
+        renderNavAuth(session?.user || null);
+        // Sauvegarder profil lors d'une nouvelle connexion OAuth/Google
+        if (event === "SIGNED_IN" && session?.user) {
+          const meta = session.user.user_metadata || {};
+          if (!meta.emoji) {
+            try {
+              await sb.from("profiles").upsert(
+                {
+                  id: session.user.id,
+                  full_name: meta.full_name || meta.name || "",
+                  initials: (meta.full_name || meta.name || "")
+                    .split(" ")
+                    .filter(Boolean)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase()
+                    .slice(0, 2),
+                  emoji: "⚽",
+                  email: session.user.email,
+                  avatar_url: meta.avatar_url || meta.picture || null,
+                  updated_at: new Date().toISOString(),
+                },
+                { onConflict: "id" },
+              );
+            } catch (e) {}
+          }
+        }
+      });
+      sb.auth
+        .getSession()
+        .then(({ data: { session } }) => renderNavAuth(session?.user || null));
+
+      // ═══════════ STATS & VISIT ═══════════
+      function getSessionId() {
+        let id;
+        try {
+          id = localStorage.getItem("arplay_session");
+        } catch (e) {}
+        if (!id) {
+          id =
+            "sess_" +
+            Math.random().toString(36).slice(2) +
+            Date.now().toString(36);
+          try {
+            localStorage.setItem("arplay_session", id);
+          } catch (e) {}
+        }
+        return id;
+      }
+      let hasLiked = false;
+      try {
+        hasLiked = !!localStorage.getItem("arplay_liked");
+      } catch (e) {}
+      let stats = { joueurs_actifs: 0, matchs_joues: 0, likes: 0 };
+      let communityDisplayed = 0;
+
+      function updateCommunityCount(total, animate = true) {
+        const el = document.getElementById("communityCount");
+        if (!el) return;
+        const fmt = (n) =>
+          n >= 1000000
+            ? (n / 1000000).toFixed(1).replace(".0", "") + " M"
+            : n >= 1000
+              ? new Intl.NumberFormat("fr-FR").format(n)
+              : n.toString();
+        const render = (val) => {
+          el.innerHTML = `${fmt(val)} joueur${val > 1 ? "s" : ""},<br><em>une passion</em>`;
+        };
+        if (!animate || communityDisplayed === total) {
+          render(total);
+          communityDisplayed = total;
+          return;
+        }
+        const from = communityDisplayed,
+          dur = total > from + 100 ? 1800 : 800,
+          t0 = performance.now();
+        const run = (now) => {
+          const p = Math.min((now - t0) / dur, 1),
+            e = 1 - Math.pow(1 - p, 4);
+          render(Math.round(from + (total - from) * e));
+          if (p < 1) requestAnimationFrame(run);
+          else communityDisplayed = total;
+        };
+        requestAnimationFrame(run);
+        if (total > communityDisplayed) {
+          const g = document.getElementById("communityGrid");
+          if (g) {
+            g.classList.remove("grid-pulse");
+            void g.offsetWidth;
+            g.classList.add("grid-pulse");
+            setTimeout(() => g.classList.remove("grid-pulse"), 600);
+          }
+        }
+      }
+
+      async function loadStats() {
+        try {
+          const { count: jCount } = await sb
+            .from("visiteurs")
+            .select("session_id", { count: "exact", head: true });
+          const { data } = await sb
+            .from("stats_plateforme")
+            .select("cle,valeur");
+          const map = {};
+          (data || []).forEach((r) => (map[r.cle] = r.valeur));
+          stats.joueurs_actifs = jCount || 0;
+          stats.matchs_joues = map["matchs_joues"] || 0;
+          stats.likes = map["likes"] || 0;
+          animateCount(
+            document.getElementById("statJoueurs"),
+            0,
+            stats.joueurs_actifs,
+            fmtPlain,
+          );
+          animateCount(
+            document.getElementById("statMatchs"),
+            0,
+            stats.matchs_joues,
+            fmtPlain,
+          );
+          animateCount(
+            document.getElementById("statSatisfaction"),
+            0,
+            stats.likes,
+            fmtLike,
+          );
+          updateCommunityCount(stats.joueurs_actifs, true);
+          if (hasLiked)
+            document
+              .getElementById("statSatisfactionItem")
+              ?.classList.add("liked");
+        } catch (e) {
+          ["statJoueurs", "statMatchs"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = "0";
+          });
+          const s = document.getElementById("statSatisfaction");
+          if (s) s.innerHTML = `0<span>%</span>`;
+          updateCommunityCount(0, false);
+        }
+      }
+
+      function subscribeStats() {
+        sb.channel("stats-rt")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "stats_plateforme" },
+            ({ new: row }) => {
+              if (row.cle === "matchs_joues") {
+                animateCount(
+                  document.getElementById("statMatchs"),
+                  stats.matchs_joues,
+                  row.valeur,
+                  fmtPlain,
+                );
+                if (row.valeur > stats.matchs_joues)
+                  showToast("⚽", `${row.valeur} matchs joués !`);
+                stats.matchs_joues = row.valeur;
+              }
+              if (row.cle === "likes") {
+                animateCount(
+                  document.getElementById("statSatisfaction"),
+                  stats.likes,
+                  row.valeur,
+                  fmtLike,
+                );
+                stats.likes = row.valeur;
+              }
+            },
+          )
+          .subscribe();
+      }
+
+      async function likeArPlay() {
+        if (hasLiked) {
+          showToast("❤️", "Tu as déjà exprimé ta satisfaction !");
+          return;
+        }
+        hasLiked = true;
+        try {
+          localStorage.setItem("arplay_liked", "1");
+        } catch (e) {}
+        const nv = stats.likes + 1;
+        animateCount(
+          document.getElementById("statSatisfaction"),
+          stats.likes,
+          nv,
+          fmtLike,
+        );
+        stats.likes = nv;
+        document.getElementById("statSatisfactionItem")?.classList.add("liked");
+        showToast("❤️", "Merci pour ta satisfaction !");
+        try {
+          await sb.from("stats_plateforme").upsert(
+            {
+              cle: "likes",
+              valeur: nv,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "cle" },
+          );
+        } catch (e) {}
+      }
+
+      async function trackVisit() {
+        const sid = getSessionId();
+        try {
+          const { data: ex } = await sb
+            .from("visiteurs")
+            .select("session_id,visites")
+            .eq("session_id", sid)
+            .maybeSingle();
+          if (!ex)
+            await sb.from("visiteurs").insert({
+              session_id: sid,
+              visites: 1,
+              a_aime: false,
+              premiere_visite: new Date().toISOString(),
+              derniere_visite: new Date().toISOString(),
+            });
+          else
+            await sb
+              .from("visiteurs")
+              .update({
+                visites: (ex.visites || 0) + 1,
+                derniere_visite: new Date().toISOString(),
+              })
+              .eq("session_id", sid);
+        } catch (e) {}
+      }
+
+      function subscribeVisiteurs() {
+        sb.channel("visiteurs-rt")
+          .on(
+            "postgres_changes",
+            { event: "INSERT", schema: "public", table: "visiteurs" },
+            async () => {
+              const { count } = await sb
+                .from("visiteurs")
+                .select("session_id", { count: "exact", head: true });
+              const total = count || 0;
+              animateCount(
+                document.getElementById("statJoueurs"),
+                stats.joueurs_actifs,
+                total,
+                fmtPlain,
+              );
+              updateCommunityCount(total, true);
+              if (total > stats.joueurs_actifs)
+                showToast(
+                  "👥",
+                  `${total} visiteur${total > 1 ? "s" : ""} sur ArPlay !`,
+                );
+              stats.joueurs_actifs = total;
+            },
+          )
+          .subscribe();
+      }
+
+      // ═══════════ MATCHES ═══════════
+      const TEAM_EMOJI = {
+        "Bleu FC": "🔵",
+        "Red Stars": "🔴",
+        "Green Wave": "🟢",
+        "Gold United": "🟡",
+        "Purple FC": "🟣",
+        "Orange FC": "🟠",
+        "Paris FC": "🟢",
+        "Lyon Star": "🟡",
+        "Marseille Sud": "🔵",
+      };
+      const TEAM_COLOR = {
+        "Bleu FC": "rgba(0,150,255,0.15)",
+        "Red Stars": "rgba(255,50,50,0.15)",
+        "Green Wave": "rgba(0,232,122,0.15)",
+        "Gold United": "rgba(255,184,0,0.15)",
+        "Purple FC": "rgba(150,50,255,0.15)",
+        "Orange FC": "rgba(255,100,0,0.15)",
+        "Paris FC": "rgba(0,232,122,0.15)",
+        "Lyon Star": "rgba(255,184,0,0.15)",
+        "Marseille Sud": "rgba(0,150,255,0.15)",
+      };
+      const teamEmoji = (n) => TEAM_EMOJI[n] || "⚽",
+        teamColor = (n) => TEAM_COLOR[n] || "rgba(0,232,122,0.15)";
+
+      function renderMatches(matches) {
+        const grid = document.getElementById("matchesGrid");
+        if (!matches || !matches.length) {
+          grid.innerHTML = `<div class="match-card" style="grid-column:1/-1;text-align:center;padding:56px 24px"><div style="font-size:52px;margin-bottom:20px">⚽</div><div style="font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--white);margin-bottom:10px">Aucun match pour l'instant</div><div style="font-size:14px;color:var(--muted);max-width:360px;margin:0 auto;line-height:1.7">Les matchs apparaîtront ici en temps réel dès qu'ils seront créés.</div></div>`;
+          return;
+        }
+        grid.innerHTML = matches
+          .slice(0, 3)
+          .map((m) => {
+            const isLive = m.statut === "live",
+              isPast = m.statut === "termine",
+              isFuture = m.statut === "programme" || !m.statut;
+            const e1 = teamEmoji(m.equipe_domicile),
+              e2 = teamEmoji(m.equipe_exterieur),
+              c1 = teamColor(m.equipe_domicile),
+              c2 = teamColor(m.equipe_exterieur);
+            const badge = isLive
+              ? `<div class="live-badge" style="margin:0"><div class="live-dot"></div>Live · <span class="match-time" data-match-id="${m.id}" data-minute="${m.minute_jeu || 0}">${m.minute_jeu || 0}'</span></div>`
+              : isFuture
+                ? `<span class="match-date">${m.date_prevue ? new Date(m.date_prevue).toLocaleDateString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "Bientôt"}</span>`
+                : `<span class="match-date">${m.date_prevue ? new Date(m.date_prevue).toLocaleDateString("fr-FR") : "Terminé"}</span>`;
+            const score = isLive
+              ? `<div class="match-score live" id="score-${m.id}">${m.score_domicile || 0} <span>-</span> ${m.score_exterieur || 0}</div>`
+              : isFuture
+                ? `<div class="match-score" style="color:var(--muted);font-size:20px;letter-spacing:2px">VS</div>`
+                : `<div class="match-score" id="score-${m.id}">${m.score_domicile || 0} <span>-</span> ${m.score_exterieur || 0}</div>`;
+            const footerR = isFuture
+              ? `<a href="#" class="btn-primary" style="padding:6px 16px;font-size:11px;border-radius:40px">Rejoindre</a>`
+              : isPast
+                ? `<span style="font-size:12px;color:var(--green)">${(m.score_domicile || 0) > (m.score_exterieur || 0) ? "Victoire " + m.equipe_domicile : (m.score_exterieur || 0) > (m.score_domicile || 0) ? "Victoire " + m.equipe_exterieur : "Match nul"}</span>`
+                : "";
+            return `<div class="match-card" id="match-card-${m.id}"><div class="match-meta"><span class="match-type">${m.format || "Match"} — ${m.competition || "Amical"}</span>${badge}</div><div class="match-teams"><div class="team"><div class="team-badge" style="background:${c1}">${e1}</div><div class="team-name">${m.equipe_domicile || "Équipe A"}</div></div>${score}<div class="team"><div class="team-badge" style="background:${c2}">${e2}</div><div class="team-name">${m.equipe_exterieur || "Équipe B"}</div></div></div><div class="match-footer"><span class="match-location">📍 ${m.lieu || "Terrain local"}</span>${footerR}</div></div>`;
+          })
+          .join("");
+        document.querySelectorAll(".match-time").forEach((el) => {
+          const base = parseInt(el.dataset.minute) || 0,
+            t0 = Date.now();
+          setInterval(() => {
+            const cur = base + Math.floor((Date.now() - t0) / 60000);
+            el.textContent = (cur <= 90 ? cur : "90+") + "'";
+          }, 15000);
+        });
+      }
+
+      function updateMatchScore(id, sd, se, min) {
+        const s = document.getElementById(`score-${id}`),
+          c = document.getElementById(`match-card-${id}`),
+          ti = document.querySelector(`.match-time[data-match-id="${id}"]`);
+        if (s) {
+          s.innerHTML = `${sd} <span>-</span> ${se}`;
+          flash(s, "score-bump");
+        }
+        if (c) flash(c, "realtime-updated");
+        if (ti && min !== undefined) ti.textContent = min + "'";
+      }
+
+      async function loadMatches() {
+        setStatus("matchesStatus", false);
+        try {
+          const { data, error } = await sb
+            .from("matchs")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(3);
+          if (error) throw error;
+          renderMatches(data || []);
+          setStatus("matchesStatus", true);
+        } catch (e) {
+          setStatus("matchesStatus", false);
+          document.getElementById("matchesGrid").innerHTML =
+            `<div class="match-card" style="grid-column:1/-1;padding:56px;text-align:center"><div style="font-size:52px;margin-bottom:20px">⚽</div><div style="font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--white);margin-bottom:10px">Aucun match pour l'instant</div></div>`;
+        }
+      }
+
+      function subscribeMatches() {
+        sb.channel("matchs-rt")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "matchs" },
+            ({ eventType, new: m, old }) => {
+              if (eventType === "UPDATE") {
+                const card = document.getElementById(`match-card-${m.id}`);
+                if (card) {
+                  updateMatchScore(
+                    m.id,
+                    m.score_domicile,
+                    m.score_exterieur,
+                    m.minute_jeu,
+                  );
+                  if (
+                    (m.score_domicile || 0) !== (old.score_domicile || 0) ||
+                    (m.score_exterieur || 0) !== (old.score_exterieur || 0)
+                  )
+                    showToast(
+                      "⚽",
+                      `But ! ${(m.score_domicile || 0) > (old.score_domicile || 0) ? m.equipe_domicile : m.equipe_exterieur} marque !`,
+                    );
+                  if (m.statut === "termine" && old.statut !== "termine")
+                    incrementStat("matchs_joues");
+                } else loadMatches();
+              } else if (eventType === "INSERT") {
+                loadMatches();
+                showToast(
+                  "🎮",
+                  `Nouveau match : ${m.equipe_domicile} vs ${m.equipe_exterieur}`,
+                );
+              } else if (eventType === "DELETE") loadMatches();
+            },
+          )
+          .subscribe((s) => setStatus("matchesStatus", s === "SUBSCRIBED"));
+      }
+
+      async function incrementStat(cle) {
+        try {
+          const { data } = await sb
+            .from("stats_plateforme")
+            .select("valeur")
+            .eq("cle", cle)
+            .maybeSingle();
+          const nv = (data?.valeur || 0) + 1;
+          await sb
+            .from("stats_plateforme")
+            .upsert(
+              { cle, valeur: nv, updated_at: new Date().toISOString() },
+              { onConflict: "cle" },
+            );
+        } catch (e) {}
+      }
+
+      // ═══════════ LEADERBOARD ═══════════
+      const AVATARS = ["🟢", "🟡", "🔵", "🟣", "🔴", "🩵", "🟠", "⚪"];
+      const AV_BG = [
+        "rgba(0,232,122,0.15)",
+        "rgba(255,184,0,0.15)",
+        "rgba(0,150,255,0.15)",
+        "rgba(150,50,255,0.15)",
+        "rgba(255,50,50,0.15)",
+        "rgba(0,200,200,0.15)",
+        "rgba(255,100,0,0.15)",
+        "rgba(200,200,200,0.1)",
+      ];
+      let allPlayers = [],
+        currentFilter = "all";
+
+      function renderLeaderboard(players) {
+        allPlayers = (players || []).sort(
+          (a, b) => (b.note_globale || 0) - (a.note_globale || 0),
+        );
+        renderFilteredLeaderboard();
+      }
+      function renderFilteredLeaderboard() {
+        const body = document.getElementById("leaderboardBody");
+        const list =
+          currentFilter === "all"
+            ? allPlayers
+            : allPlayers.filter((p) => p.poste === currentFilter);
+        if (!list.length) {
+          body.innerHTML = `<div style="padding:40px 24px;text-align:center"><div style="font-size:40px;margin-bottom:16px">${currentFilter === "all" ? "🏆" : "🔍"}</div><div style="font-family:'Syne',sans-serif;font-weight:800;font-size:15px;color:var(--white);margin-bottom:8px">${currentFilter === "all" ? "Aucun joueur pour l'instant" : `Aucun ${currentFilter.toLowerCase()} trouvé`}</div><div style="font-size:12px;color:var(--muted);line-height:1.6">Le classement se met à jour en temps réel.</div></div>`;
+          return;
+        }
+        body.innerHTML = list
+          .slice(0, 6)
+          .map(
+            (p, i) =>
+              `<div class="table-row" id="player-row-${p.id}"><span class="rank ${i < 3 ? "top" : ""}">${String(i + 1).padStart(2, "0")}</span><div class="player-cell"><div class="player-av" style="background:${AV_BG[i % AV_BG.length]}">${AVATARS[i % AVATARS.length]}</div><div><div class="player-n">${p.nom || "Joueur"}</div><div class="player-pos">${p.poste || "—"}</div></div></div><span class="cell-num" id="pm-${p.id}">${p.matchs_joues || 0}</span><span class="cell-num ${(p.buts || 0) > 0 ? "green" : ""}" id="pb-${p.id}">${p.buts || 0}</span><span class="cell-num ${(p.note_globale || 0) >= 8 ? "green" : ""}" id="pn-${p.id}">${parseFloat(p.note_globale || 0).toFixed(1)}</span></div>`,
+          )
+          .join("");
+      }
+
+      function filterTable(type) {
+        currentFilter = type;
+        document
+          .querySelectorAll(".filter-btn")
+          .forEach((b) => b.classList.remove("active"));
+        document.getElementById(`btn-${type}`)?.classList.add("active");
+        renderFilteredLeaderboard();
+      }
+
+      function updatePlayerRow(p) {
+        const row = document.getElementById(`player-row-${p.id}`);
+        if (!row) {
+          renderFilteredLeaderboard();
+          return;
+        }
+        const pm = document.getElementById(`pm-${p.id}`),
+          pb = document.getElementById(`pb-${p.id}`),
+          pn = document.getElementById(`pn-${p.id}`);
+        if (pm) pm.textContent = p.matchs_joues || 0;
+        if (pb) pb.textContent = p.buts || 0;
+        if (pn) pn.textContent = parseFloat(p.note_globale || 0).toFixed(1);
+        flash(row, "row-updated");
+      }
+
+      async function loadLeaderboard() {
+        setStatus("leaderboardStatus", false);
+        try {
+          const { data, error } = await sb
+            .from("joueurs")
+            .select("*")
+            .order("note_globale", { ascending: false })
+            .limit(10);
+          if (error) throw error;
+          renderLeaderboard(data || []);
+          setStatus("leaderboardStatus", true);
+        } catch (e) {
+          setStatus("leaderboardStatus", false);
+          document.getElementById("leaderboardBody").innerHTML =
+            `<div style="padding:40px 24px;text-align:center"><div style="font-size:40px;margin-bottom:16px">🏆</div><div style="font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:var(--white);margin-bottom:8px">Aucun joueur pour l'instant</div></div>`;
+        }
+      }
+
+      function subscribeLeaderboard() {
+        sb.channel("joueurs-rt")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "joueurs" },
+            ({ eventType, new: p, old }) => {
+              if (eventType === "UPDATE") {
+                const idx = allPlayers.findIndex((x) => x.id === p.id);
+                if (idx !== -1) allPlayers[idx] = p;
+                allPlayers.sort(
+                  (a, b) => (b.note_globale || 0) - (a.note_globale || 0),
+                );
+                updatePlayerRow(p);
+                if (old && (p.buts || 0) > (old.buts || 0))
+                  showToast("🏆", `${p.nom} marque son ${p.buts}e but !`);
+              } else if (eventType === "INSERT") {
+                allPlayers.push(p);
+                allPlayers.sort(
+                  (a, b) => (b.note_globale || 0) - (a.note_globale || 0),
+                );
+                renderFilteredLeaderboard();
+                showToast("👤", `${p.nom} rejoint le classement !`);
+              } else if (eventType === "DELETE") {
+                allPlayers = allPlayers.filter((x) => x.id !== p.id);
+                renderFilteredLeaderboard();
+              }
+            },
+          )
+          .subscribe((s) => setStatus("leaderboardStatus", s === "SUBSCRIBED"));
+      }
+
+      // ═══════════ LIVE PLAYERS ═══════════
+      const LIVE_COLORS = [
+        "rgba(0,232,122,0.15)",
+        "rgba(255,184,0,0.15)",
+        "rgba(0,150,255,0.15)",
+      ];
+      const LIVE_EMOJIS = ["🟢", "🟡", "🔵"];
+
+      function renderLivePlayers(players) {
+        const el = document.getElementById("livePlayersList"),
+          cEl = document.getElementById("liveCount");
+        if (!el) return;
+        if (!players || !players.length) {
+          el.innerHTML = `<div style="padding:20px 0;text-align:center"><div style="font-size:28px;margin-bottom:8px">⚽</div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:var(--white);margin-bottom:4px">Aucun joueur actif</div><div style="font-size:11px;color:var(--muted)">Le classement live se met à jour automatiquement</div></div>`;
+          if (cEl) cEl.textContent = "";
+          return;
+        }
+        if (cEl)
+          cEl.textContent = `${players.length} joueur${players.length > 1 ? "s" : ""}`;
+        el.innerHTML = players
+          .slice(0, 3)
+          .map((p, i) => {
+            const note = parseFloat(p.note_globale || 0),
+              rCls =
+                note >= 8.5 ? "rating-high" : note >= 7.5 ? "rating-mid" : "";
+            return `<div class="player-row"><div class="player-avatar" style="background:${LIVE_COLORS[i % 3]}">${LIVE_EMOJIS[i % 3]}</div><div class="player-info"><div class="player-name">${p.nom || "Joueur"}</div><div class="player-role">${p.poste || "Joueur"} · ${p.equipe || "ArPlay FC"}</div></div><div class="player-rating ${rCls}">${note.toFixed(1)}</div></div>`;
+          })
+          .join("");
+      }
+
+      async function loadLivePlayers() {
+        try {
+          const { data, error } = await sb
+            .from("joueurs")
+            .select("*")
+            .order("note_globale", { ascending: false })
+            .limit(3);
+          if (error) throw error;
+          renderLivePlayers(data || []);
+        } catch (e) {
+          const el = document.getElementById("livePlayersList");
+          if (el)
+            el.innerHTML = `<div style="padding:16px 0;text-align:center;color:var(--muted);font-size:11px">Aucune donnée disponible</div>`;
+        }
+      }
+
+      // ═══════════ MINI CARDS ═══════════
+      function animateMiniCard(id, from, to, dur = 900) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const t0 = performance.now();
+        const run = (now) => {
+          const p = Math.min((now - t0) / dur, 1),
+            e = 1 - Math.pow(1 - p, 3),
+            v = Math.round(from + (to - from) * e);
+          el.textContent = v >= 1000 ? (v / 1000).toFixed(1) + "k" : v;
+          if (p < 1) requestAnimationFrame(run);
+        };
+        requestAnimationFrame(run);
+      }
+      let miniStats = { tournois_actifs: 0, matchs_ce_mois: 0 };
+
+      async function loadMiniCards() {
+        try {
+          const { data } = await sb
+            .from("stats_plateforme")
+            .select("cle,valeur")
+            .in("cle", ["tournois_actifs", "matchs_ce_mois"]);
+          const map = {};
+          (data || []).forEach((r) => (map[r.cle] = r.valeur));
+          if (map["tournois_actifs"] === undefined) {
+            const { count } = await sb
+              .from("matchs")
+              .select("id", { count: "exact", head: true })
+              .eq("statut", "live");
+            map["tournois_actifs"] = count || 0;
+          }
+          if (map["matchs_ce_mois"] === undefined) {
+            const start = new Date();
+            start.setDate(1);
+            start.setHours(0, 0, 0, 0);
+            const { count } = await sb
+              .from("matchs")
+              .select("id", { count: "exact", head: true })
+              .gte("created_at", start.toISOString());
+            map["matchs_ce_mois"] = count || 0;
+          }
+          animateMiniCard(
+            "statTournois",
+            miniStats.tournois_actifs,
+            map["tournois_actifs"] || 0,
+          );
+          animateMiniCard(
+            "statMatchsMois",
+            miniStats.matchs_ce_mois,
+            map["matchs_ce_mois"] || 0,
+          );
+          miniStats = {
+            tournois_actifs: map["tournois_actifs"] || 0,
+            matchs_ce_mois: map["matchs_ce_mois"] || 0,
+          };
+        } catch (e) {
+          ["statTournois", "statMatchsMois"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = "0";
+          });
+        }
+      }
+
+      function subscribeMiniCards() {
+        sb.channel("mini-rt")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "stats_plateforme" },
+            ({ new: row }) => {
+              if (row.cle === "tournois_actifs") {
+                animateMiniCard(
+                  "statTournois",
+                  miniStats.tournois_actifs,
+                  row.valeur,
+                );
+                miniStats.tournois_actifs = row.valeur;
+              }
+              if (row.cle === "matchs_ce_mois") {
+                animateMiniCard(
+                  "statMatchsMois",
+                  miniStats.matchs_ce_mois,
+                  row.valeur,
+                );
+                miniStats.matchs_ce_mois = row.valeur;
+              }
+            },
+          )
+          .subscribe();
+      }
+
+      // ═══════════ HISTOIRE ═══════════
+      function renderHistoire(data) {
+        if (data.titre) {
+          const el = document.getElementById("storyTitle");
+          if (el) {
+            el.innerHTML = data.titre;
+            flash(el, "updated-flash");
+          }
+        }
+        if (data.textes?.length) {
+          const el = document.getElementById("storyTexts");
+          if (el) {
+            el.innerHTML = data.textes
+              .map((t) => `<p class="story-text">${t}</p>`)
+              .join("");
+            flash(el, "updated-flash");
+          }
+        }
+        if (data.timeline?.length) {
+          const el = document.getElementById("storyTimeline");
+          if (el) {
+            el.innerHTML = data.timeline
+              .map(
+                (i) =>
+                  `<div class="timeline-item"><div class="timeline-date">${i.date}</div><div class="timeline-text">${i.texte}</div></div>`,
+              )
+              .join("");
+            flash(el, "updated-flash");
+          }
+        }
+        if (data.overlay_annee) {
+          const el = document.getElementById("storyYear");
+          if (el) el.textContent = data.overlay_annee;
+        }
+        if (data.overlay_titre) {
+          const el = document.getElementById("storyOverlayTitle");
+          if (el) el.textContent = data.overlay_titre;
+        }
+        if (data.overlay_sous) {
+          const el = document.getElementById("storyOverlaySub");
+          if (el) el.textContent = data.overlay_sous;
+        }
+        setStatus("histoireStatus", true);
+      }
+
+      async function loadHistoire() {
+        setStatus("histoireStatus", false);
+        try {
+          const { data, error } = await sb
+            .from("histoire")
+            .select("*")
+            .maybeSingle();
+          if (error || !data) throw new Error();
+          renderHistoire(data);
+        } catch (e) {
+          setStatus("histoireStatus", true);
+        }
+      }
+
+      function subscribeHistoire() {
+        sb.channel("histoire-rt")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "histoire" },
+            ({ new: row }) => {
+              renderHistoire(row);
+              showToast("📖", "Histoire mise à jour !");
+            },
+          )
+          .subscribe((s) => setStatus("histoireStatus", s === "SUBSCRIBED"));
+      }
+
+      // ═══════════ INIT ═══════════
+      async function init() {
+        await Promise.all([
+          loadMatches(),
+          loadLeaderboard(),
+          loadStats(),
+          loadLivePlayers(),
+          loadMiniCards(),
+          loadHistoire(),
+        ]);
+        subscribeMatches();
+        subscribeLeaderboard();
+        subscribeStats();
+        subscribeMiniCards();
+        subscribeVisiteurs();
+        subscribeHistoire();
+        sb.channel("live-rt")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "joueurs" },
+            () => loadLivePlayers(),
+          )
+          .subscribe();
+        trackVisit();
+      }
+      init();
+
+      // ═══════════ CURSOR ═══════════
+      const cursor = document.getElementById("cursor"),
+        ring = document.getElementById("cursorRing");
+      let mx = 0,
+        my = 0,
+        rx = 0,
+        ry = 0;
+      document.addEventListener("mousemove", (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        cursor.style.left = mx - 5 + "px";
+        cursor.style.top = my - 5 + "px";
+      });
+      (function loop() {
+        rx += (mx - rx - 17) * 0.12;
+        ry += (my - ry - 17) * 0.12;
+        ring.style.left = rx + "px";
+        ring.style.top = ry + "px";
+        requestAnimationFrame(loop);
+      })();
+      document.querySelectorAll("a,button").forEach((el) => {
+        el.addEventListener("mouseenter", () => {
+          cursor.style.transform = "scale(2)";
+          ring.style.width = "48px";
+          ring.style.height = "48px";
+          ring.style.borderColor = "rgba(0,232,122,0.7)";
+        });
+        el.addEventListener("mouseleave", () => {
+          cursor.style.transform = "scale(1)";
+          ring.style.width = "34px";
+          ring.style.height = "34px";
+          ring.style.borderColor = "rgba(0,232,122,0.45)";
+        });
+      });
+
+      // ═══════════ SCROLL ═══════════
+      const navEl = document.getElementById("navbar"),
+        progressBar = document.getElementById("scrollProgress"),
+        backTop = document.getElementById("backTop");
+      window.addEventListener("scroll", () => {
+        const s = window.scrollY,
+          t = document.body.scrollHeight - window.innerHeight;
+        navEl.classList.toggle("scrolled", s > 60);
+        if (progressBar)
+          progressBar.style.width = ((s / t) * 100).toFixed(1) + "%";
+        if (backTop) backTop.classList.toggle("show", s > 400);
+      });
+
+      // ═══════════ REVEAL & SMOOTH SCROLL ═══════════
+      const revObs = new IntersectionObserver(
+        (e) =>
+          e.forEach((entry) => {
+            if (entry.isIntersecting) entry.target.classList.add("visible");
+          }),
+        { threshold: 0.1 },
+      );
+      document.querySelectorAll(".reveal").forEach((el) => revObs.observe(el));
+      document.querySelectorAll('a[href^="#"]').forEach((a) => {
+        a.addEventListener("click", (e) => {
+          const id = a.getAttribute("href");
+          if (id === "#") return;
+          e.preventDefault();
+          document.querySelector(id)?.scrollIntoView({ behavior: "smooth" });
+        });
+      });
+
+      // ═══════════ PROTECTED LINKS ═══════════
+      document.querySelectorAll("a.protected").forEach((link) => {
+        link.addEventListener("click", async function (e) {
+          e.preventDefault();
+          const {
+            data: { session },
+          } = await sb.auth.getSession();
+          window.location.href = session ? link.href : "rejoindre.html";
+        });
+      });
+
+      // ═══════════ UPDFLASH CSS ═══════════
+      const styleEl = document.createElement("style");
+      styleEl.textContent = `@keyframes updFlash{0%{background:rgba(0,232,122,0.08);border-radius:6px;}100%{background:transparent;}}.updated-flash{animation:updFlash 0.9s ease;}`;
+      document.head.appendChild(styleEl);
+    </script>
+  </body>
+</html>

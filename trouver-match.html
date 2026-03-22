@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>ArPlay — Trouver un Match</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --g: #00e87a;
+        --dk: #080c0a;
+        --dk2: #0e1410;
+        --cd: #111711;
+        --b: rgba(0, 232, 122, 0.12);
+        --tx: #e8f0eb;
+        --mt: #6b7d72;
+        --w: #fff;
+      }
+      body {
+        background: var(--dk);
+        color: var(--tx);
+        font-family: "DM Sans", sans-serif;
+        font-weight: 300;
+        overflow-x: hidden;
+        cursor: none;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 900;
+        opacity: 0.5;
+      }
+      .cur {
+        position: fixed;
+        width: 12px;
+        height: 12px;
+        background: var(--g);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9999;
+        mix-blend-mode: screen;
+      }
+      .crg {
+        position: fixed;
+        width: 36px;
+        height: 36px;
+        border: 1px solid rgba(0, 232, 122, 0.5);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9998;
+        transition:
+          width 0.2s,
+          height 0.2s;
+      }
+      nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 800;
+        padding: 18px 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(8, 12, 10, 0.9);
+        backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--b);
+      }
+      .logo {
+        font-family: "Bebas Neue", cursive;
+        font-size: 30px;
+        letter-spacing: 4px;
+        color: var(--w);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .logo span {
+        color: var(--g);
+      }
+      .li {
+        width: 34px;
+        height: 34px;
+        background: var(--g);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+      }
+      .nl {
+        display: flex;
+        gap: 28px;
+        list-style: none;
+      }
+      .nl a {
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--mt);
+        text-decoration: none;
+        transition: color 0.2s;
+        cursor: none;
+      }
+      .nl a:hover,
+      .nl a.ac {
+        color: var(--g);
+      }
+      .ncta {
+        background: var(--g);
+        color: var(--dk) !important;
+        padding: 9px 22px;
+        border-radius: 2px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: none;
+      }
+      .ncta:hover {
+        background: var(--w);
+      }
+      /* HERO */
+      .hero {
+        padding: 120px 48px 52px;
+        position: relative;
+        overflow: hidden;
+        border-bottom: 1px solid var(--b);
+      }
+      .hbg {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 70% 90% at 80% 50%,
+          rgba(0, 232, 122, 0.07) 0%,
+          transparent 70%
+        );
+      }
+      .hgrid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(0, 232, 122, 0.025) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0, 232, 122, 0.025) 1px, transparent 1px);
+        background-size: 48px 48px;
+      }
+      .bc {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--mt);
+        margin-bottom: 14px;
+        position: relative;
+        z-index: 2;
+        display: flex;
+        gap: 8px;
+      }
+      .bc a {
+        color: var(--g);
+        text-decoration: none;
+      }
+      .pt {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(64px, 8vw, 110px);
+        line-height: 0.88;
+        letter-spacing: 2px;
+        color: var(--w);
+        position: relative;
+        z-index: 2;
+      }
+      .pt em {
+        color: var(--g);
+        font-style: normal;
+        display: block;
+      }
+      .ps {
+        font-size: 16px;
+        color: var(--mt);
+        margin-top: 16px;
+        max-width: 520px;
+        line-height: 1.7;
+        position: relative;
+        z-index: 2;
+      }
+      /* SEARCH */
+      .sb {
+        background: var(--dk2);
+        border-bottom: 1px solid var(--b);
+        padding: 24px 48px;
+      }
+      .si {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr) auto;
+        gap: 12px;
+        align-items: flex-end;
+      }
+      .sg label {
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--mt);
+        display: block;
+        margin-bottom: 7px;
+      }
+      .sg input,
+      .sg select {
+        width: 100%;
+        background: var(--cd);
+        border: 1px solid var(--b);
+        color: var(--tx);
+        padding: 10px 14px;
+        border-radius: 3px;
+        font-family: "DM Sans", sans-serif;
+        font-size: 13px;
+        outline: none;
+        cursor: none;
+      }
+      .sg input:focus,
+      .sg select:focus {
+        border-color: rgba(0, 232, 122, 0.4);
+      }
+      .sg input::placeholder {
+        color: var(--mt);
+      }
+      .bsearch {
+        background: var(--g);
+        color: var(--dk);
+        padding: 10px 28px;
+        border-radius: 3px;
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        white-space: nowrap;
+      }
+      .bsearch:hover {
+        background: var(--w);
+      }
+      /* LAYOUT */
+      .ml {
+        display: grid;
+        grid-template-columns: 1fr 360px;
+        min-height: 68vh;
+      }
+      /* MAP */
+      .ms {
+        background: var(--dk2);
+        border-right: 1px solid var(--b);
+        position: relative;
+        overflow: hidden;
+        min-height: 500px;
+      }
+      .mapbg {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle at 45% 50%,
+          rgba(0, 232, 122, 0.04) 0%,
+          transparent 60%
+        );
+      }
+      .mapsvg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0.1;
+      }
+      .pins {
+        position: absolute;
+        inset: 0;
+      }
+      .pin {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        cursor: none;
+        transition: transform 0.2s;
+      }
+      .pin:hover {
+        transform: scale(1.15);
+      }
+      .pd {
+        width: 13px;
+        height: 13px;
+        background: var(--g);
+        border-radius: 50%;
+        border: 2px solid var(--dk);
+        box-shadow: 0 0 10px rgba(0, 232, 122, 0.6);
+      }
+      .plive .pd {
+        background: #ff5050;
+        animation: pp 1s infinite;
+      }
+      @keyframes pp {
+        0%,
+        100% {
+          box-shadow: 0 0 10px rgba(255, 80, 80, 0.6);
+        }
+        50% {
+          box-shadow: 0 0 22px rgba(255, 80, 80, 0.9);
+        }
+      }
+      .plbl {
+        background: rgba(8, 12, 10, 0.88);
+        border: 1px solid var(--b);
+        border-radius: 3px;
+        padding: 3px 8px;
+        font-family: "Syne", sans-serif;
+        font-size: 9px;
+        font-weight: 700;
+        color: var(--tx);
+        white-space: nowrap;
+        margin-top: 4px;
+      }
+      .mleg {
+        position: absolute;
+        bottom: 18px;
+        left: 18px;
+        background: rgba(8, 12, 10, 0.85);
+        border: 1px solid var(--b);
+        border-radius: 6px;
+        padding: 10px 14px;
+        display: flex;
+        gap: 14px;
+      }
+      .li2 {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-family: "Syne", sans-serif;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--mt);
+      }
+      .ld {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+      }
+      /* LIST */
+      .lp {
+        overflow-y: auto;
+        max-height: calc(100vh - 180px);
+      }
+      .lh {
+        padding: 18px 22px;
+        border-bottom: 1px solid var(--b);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: sticky;
+        top: 0;
+        background: var(--dk2);
+        z-index: 5;
+      }
+      .lc {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--mt);
+      }
+      .lc span {
+        color: var(--g);
+      }
+      .srt {
+        background: var(--cd);
+        border: 1px solid var(--b);
+        color: var(--tx);
+        padding: 5px 10px;
+        border-radius: 3px;
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        outline: none;
+        cursor: none;
+      }
+      .mr {
+        padding: 16px 22px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        transition: background 0.2s;
+      }
+      .mr:hover {
+        background: rgba(0, 232, 122, 0.025);
+      }
+      .mrt {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .mrf {
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--g);
+      }
+      .mrd {
+        font-size: 11px;
+        color: var(--mt);
+      }
+      .mteams {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+      }
+      .mtn {
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--w);
+      }
+      .msc {
+        font-family: "Bebas Neue", cursive;
+        font-size: 20px;
+        letter-spacing: 3px;
+        color: var(--w);
+      }
+      .msc.lv {
+        color: var(--g);
+      }
+      .mtag {
+        display: inline-flex;
+        background: rgba(0, 232, 122, 0.08);
+        border: 1px solid rgba(0, 232, 122, 0.15);
+        border-radius: 100px;
+        padding: 2px 9px;
+        font-family: "Syne", sans-serif;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--g);
+      }
+      .mtag.rv {
+        background: rgba(255, 80, 80, 0.08);
+        border-color: rgba(255, 80, 80, 0.2);
+        color: #ff7070;
+      }
+      .minfo {
+        font-size: 11px;
+        color: var(--mt);
+        margin-left: 8px;
+      }
+      .mbtn {
+        margin-top: 10px;
+        background: var(--g);
+        color: var(--dk);
+        padding: 6px 16px;
+        border-radius: 2px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .mbtn:hover {
+        background: var(--w);
+      }
+      footer {
+        background: var(--dk2);
+        border-top: 1px solid var(--b);
+        padding: 52px 48px 28px;
+      }
+      .ft {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 40px;
+        margin-bottom: 40px;
+      }
+      .fl {
+        font-family: "Bebas Neue", cursive;
+        font-size: 26px;
+        letter-spacing: 4px;
+        color: var(--w);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 14px;
+        text-decoration: none;
+      }
+      .fl span {
+        color: var(--g);
+      }
+      .ftg {
+        font-size: 13px;
+        color: var(--mt);
+        line-height: 1.7;
+        max-width: 240px;
+        margin-bottom: 20px;
+      }
+      .soc {
+        display: flex;
+        gap: 8px;
+      }
+      .fsb {
+        width: 34px;
+        height: 34px;
+        border-radius: 5px;
+        border: 1px solid var(--b);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        text-decoration: none;
+        transition: all 0.2s;
+        cursor: none;
+      }
+      .fsb:hover {
+        border-color: var(--g);
+      }
+      .fc h4 {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--mt);
+        margin-bottom: 16px;
+      }
+      .fc ul {
+        list-style: none;
+      }
+      .fc ul li {
+        margin-bottom: 8px;
+      }
+      .fc ul a {
+        font-size: 13px;
+        color: var(--mt);
+        text-decoration: none;
+        transition: color 0.2s;
+        cursor: none;
+      }
+      .fc ul a:hover {
+        color: var(--g);
+      }
+      .fb {
+        padding-top: 24px;
+        border-top: 1px solid var(--b);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .fcp {
+        font-size: 12px;
+        color: var(--mt);
+      }
+      .fcp span {
+        color: var(--g);
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @media (max-width: 860px) {
+        nav {
+          padding: 14px 20px;
+        }
+        .nl {
+          display: none;
+        }
+        .hero {
+          padding: 90px 20px 44px;
+        }
+        .sb {
+          padding: 20px;
+        }
+        .si {
+          grid-template-columns: 1fr;
+        }
+        .ml {
+          grid-template-columns: 1fr;
+        }
+        .ms {
+          display: none;
+        }
+        .lp {
+          max-height: unset;
+        }
+        footer {
+          padding: 40px 20px 20px;
+        }
+        .ft {
+          grid-template-columns: 1fr 1fr;
+        }
+        .fb {
+          flex-direction: column;
+          gap: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cur" id="cur"></div>
+    <div class="crg" id="crg"></div>
+    <nav>
+      <a href="index.html" class="logo"
+        ><div class="li">⚽</div>
+        Ar<span>Play</span></a
+      >
+      <ul class="nl">
+        <li><a href="arplay.html">Acceuil</a></li>
+        <li><a href="matchs.html" class="ac">Matchs</a></li>
+        <li><a href="classement.html">Classement</a></li>
+        <li><a href="equipes.html">Équipes</a></li>
+        <li><a href="communaute.html">Communauté</a></li>
+        <li><a href="blog.html">Blog</a></li>
+      </ul>
+      <a href="rejoindre.html" class="ncta">Rejoindre</a>
+    </nav>
+
+    <div class="hero">
+      <div class="hbg"></div>
+      <div class="hgrid"></div>
+      <div class="bc">
+        <a href="index.html">Accueil</a> → <a href="matchs.html">Matchs</a> →
+        Trouver
+      </div>
+      <h1 class="pt">Trouver un<em>Match</em></h1>
+      <p class="ps">
+        Des centaines de matchs près de chez toi. Filtre par format, niveau et
+        dispo pour trouver le tien en quelques secondes.
+      </p>
+    </div>
+
+    <div class="sb">
+      <div class="si">
+        <div class="sg">
+          <label>📍 Ville / Quartier</label
+          ><input placeholder="Paris, Lyon, Marseille..." type="text" />
+        </div>
+        <div class="sg">
+          <label>⚽ Format</label
+          ><select>
+            <option>Tous formats</option>
+            <option>5v5</option>
+            <option>7v7</option>
+            <option>11v11</option>
+            <option>Futsal</option>
+          </select>
+        </div>
+        <div class="sg"><label>📅 Date</label><input type="date" /></div>
+        <div class="sg">
+          <label>📊 Niveau</label
+          ><select>
+            <option>Tous niveaux</option>
+            <option>Débutant</option>
+            <option>Intermédiaire</option>
+            <option>Avancé</option>
+          </select>
+        </div>
+        <button class="bsearch">🔍 Rechercher</button>
+      </div>
+    </div>
+
+    <div class="ml">
+      <div class="ms">
+        <div class="mapbg"></div>
+        <svg class="mapsvg" viewBox="0 0 900 600" fill="none">
+          <rect
+            x="80"
+            y="60"
+            width="740"
+            height="480"
+            rx="3"
+            stroke="#00E87A"
+            stroke-width="1.5"
+          />
+          <path
+            d="M80 180 Q280 160 420 200 T840 175"
+            stroke="#00E87A"
+            stroke-width=".8"
+          />
+          <path
+            d="M80 300 Q300 275 500 310 T840 285"
+            stroke="#00E87A"
+            stroke-width=".8"
+          />
+          <path
+            d="M80 420 Q250 400 430 425 T840 410"
+            stroke="#00E87A"
+            stroke-width=".8"
+          />
+          <path
+            d="M260 60 Q248 220 255 380 T240 540"
+            stroke="#00E87A"
+            stroke-width=".8"
+          />
+          <path
+            d="M500 60 Q488 230 495 390 T482 540"
+            stroke="#00E87A"
+            stroke-width=".8"
+          />
+          <path
+            d="M700 60 Q710 220 705 380 T695 540"
+            stroke="#00E87A"
+            stroke-width=".8"
+          />
+          <rect
+            x="150"
+            y="100"
+            width="90"
+            height="60"
+            rx="2"
+            fill="rgba(0,232,122,.02)"
+            stroke="#00E87A"
+            stroke-width=".6"
+          />
+          <rect
+            x="330"
+            y="200"
+            width="140"
+            height="80"
+            rx="2"
+            fill="rgba(0,232,122,.02)"
+            stroke="#00E87A"
+            stroke-width=".6"
+          />
+          <rect
+            x="560"
+            y="290"
+            width="100"
+            height="65"
+            rx="2"
+            fill="rgba(0,232,122,.02)"
+            stroke="#00E87A"
+            stroke-width=".6"
+          />
+          <circle
+            cx="200"
+            cy="140"
+            r="30"
+            stroke="#00E87A"
+            stroke-width=".6"
+            stroke-dasharray="4 4"
+          />
+          <circle
+            cx="450"
+            cy="300"
+            r="50"
+            stroke="#00E87A"
+            stroke-width=".6"
+            stroke-dasharray="4 4"
+          />
+          <text
+            x="450"
+            y="330"
+            fill="rgba(0,232,122,.12)"
+            font-size="70"
+            text-anchor="middle"
+          >
+            ⚽
+          </text>
+        </svg>
+        <div class="pins">
+          <div class="pin plive" style="top: 40%; left: 44%">
+            <div class="pd"></div>
+            <div class="plbl">🔴 Bleu FC vs Red · Live</div>
+          </div>
+          <div class="pin" style="top: 57%; left: 27%">
+            <div class="pd"></div>
+            <div class="plbl">Green Wave · Demain 19h</div>
+          </div>
+          <div class="pin" style="top: 28%; left: 62%">
+            <div class="pd"></div>
+            <div class="plbl">Tournoi Spring · Sam.</div>
+          </div>
+          <div class="pin" style="top: 68%; left: 54%">
+            <div class="pd"></div>
+            <div class="plbl">7v7 Amical · Dim. 10h</div>
+          </div>
+          <div class="pin" style="top: 46%; left: 72%">
+            <div class="pd"></div>
+            <div class="plbl">5v5 Ligue · Jeu. 20h</div>
+          </div>
+          <div class="pin" style="top: 35%; left: 32%">
+            <div class="pd"></div>
+            <div class="plbl">Futsal · Ven. 18h</div>
+          </div>
+        </div>
+        <div class="mleg">
+          <div class="li2">
+            <div class="ld" style="background: var(--g)"></div>
+            Disponible
+          </div>
+          <div class="li2">
+            <div class="ld" style="background: #ff5050"></div>
+            En direct
+          </div>
+          <div class="li2">
+            <div class="ld" style="background: var(--mt)"></div>
+            Complet
+          </div>
+        </div>
+      </div>
+
+      <div class="lp">
+        <div class="lh">
+          <span class="lc"><span>24</span> matchs trouvés</span>
+          <select class="srt">
+            <option>Plus proche</option>
+            <option>Par date</option>
+            <option>Par niveau</option>
+          </select>
+        </div>
+        <div class="mr">
+          <div class="mrt">
+            <span class="mrf">5v5 · Ligue Urbaine</span
+            ><span class="mrd">📍 0.8 km</span>
+          </div>
+          <div class="mteams">
+            <span class="mtn">Bleu FC</span><span class="msc lv">3-2</span
+            ><span class="mtn">Red Stars</span>
+          </div>
+          <div>
+            <span class="mtag rv">🔴 Live · 67'</span
+            ><span class="minfo">Stade Jean-Bouin</span>
+          </div>
+        </div>
+        <div class="mr">
+          <div class="mrt">
+            <span class="mrf">7v7 · Amical</span
+            ><span class="mrd">📍 1.2 km</span>
+          </div>
+          <div class="mteams">
+            <span class="mtn">Green Wave</span
+            ><span class="msc" style="color: var(--mt); font-size: 15px"
+              >VS</span
+            ><span class="mtn">Gold United</span>
+          </div>
+          <div>
+            <span class="mtag">Demain 19h</span
+            ><span class="minfo">City Park · 2 places</span>
+          </div>
+          <button class="mbtn">Rejoindre</button>
+        </div>
+        <div class="mr">
+          <div class="mrt">
+            <span class="mrf">11v11 · Championnat</span
+            ><span class="mrd">📍 2.1 km</span>
+          </div>
+          <div class="mteams">
+            <span class="mtn">Étoile Verte</span
+            ><span class="msc" style="color: var(--mt); font-size: 15px"
+              >VS</span
+            ><span class="mtn">Falcons FC</span>
+          </div>
+          <div>
+            <span class="mtag">Sam. 15h</span
+            ><span class="minfo">Stade Municipal</span>
+          </div>
+          <button class="mbtn">Rejoindre</button>
+        </div>
+        <div class="mr">
+          <div class="mrt">
+            <span class="mrf">5v5 · Futsal</span
+            ><span class="mrd">📍 2.8 km</span>
+          </div>
+          <div class="mteams">
+            <span class="mtn">Thunder FC</span
+            ><span class="msc" style="color: var(--mt); font-size: 15px"
+              >VS</span
+            ><span class="mtn">à déterminer</span>
+          </div>
+          <div>
+            <span class="mtag">Jeu. 20h</span
+            ><span class="minfo">Salle Nord · 5 places</span>
+          </div>
+          <button class="mbtn">Rejoindre</button>
+        </div>
+        <div class="mr">
+          <div class="mrt">
+            <span class="mrf">7v7 · Ligue Urbaine</span
+            ><span class="mrd">📍 3.4 km</span>
+          </div>
+          <div class="mteams">
+            <span class="mtn">Sky Blue</span
+            ><span class="msc" style="color: var(--mt); font-size: 15px"
+              >VS</span
+            ><span class="mtn">Red Wolves</span>
+          </div>
+          <div>
+            <span class="mtag">Dim. 10h30</span
+            ><span class="minfo">Terrain Lumière</span>
+          </div>
+          <button class="mbtn">Rejoindre</button>
+        </div>
+        <div class="mr">
+          <div class="mrt">
+            <span class="mrf">5v5 · Amical</span
+            ><span class="mrd">📍 4.0 km</span>
+          </div>
+          <div class="mteams">
+            <span class="mtn">Dakar Elite</span
+            ><span class="msc" style="color: var(--mt); font-size: 15px"
+              >VS</span
+            ><span class="mtn">à déterminer</span>
+          </div>
+          <div>
+            <span class="mtag">Ven. 18h</span
+            ><span class="minfo">Parc des Sports</span>
+          </div>
+          <button class="mbtn">Rejoindre</button>
+        </div>
+        <div style="padding: 18px 22px; text-align: center">
+          <button
+            style="
+              background: transparent;
+              border: 1px solid var(--b);
+              color: var(--mt);
+              padding: 9px 20px;
+              border-radius: 3px;
+              font-family: &quot;Syne&quot;, sans-serif;
+              font-size: 10px;
+              font-weight: 700;
+              letter-spacing: 2px;
+              text-transform: uppercase;
+              cursor: pointer;
+            "
+            onmouseover="
+              this.style.borderColor = 'var(--g)';
+              this.style.color = 'var(--g)';
+            "
+            onmouseout="
+              this.style.borderColor = 'var(--b)';
+              this.style.color = 'var(--mt)';
+            "
+          >
+            Charger plus (18) →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div class="ft">
+        <div>
+          <a href="index.html" class="fl"
+            ><div class="li" style="width: 28px; height: 28px; font-size: 14px">
+              ⚽
+            </div>
+            Ar<span>Play</span></a
+          >
+          <p class="ftg">
+            La plateforme football qui connecte les joueurs du monde entier.
+          </p>
+          <div class="soc">
+            <a href="#" class="fsb">𝕏</a><a href="#" class="fsb">📸</a
+            ><a href="#" class="fsb">🎵</a>
+          </div>
+        </div>
+        <div class="fc">
+          <h4>Plateforme</h4>
+          <ul>
+            <li><a href="trouver-match.html">Trouver un match</a></li>
+            <li><a href="creer-tournoi.html">Créer un tournoi</a></li>
+            <li><a href="equipes.html">Équipes</a></li>
+            <li><a href="mes-statistiques.html">Mes stats</a></li>
+          </ul>
+        </div>
+        <div class="fc">
+          <h4>Communauté</h4>
+          <ul>
+            <li><a href="forum.html">Forum</a></li>
+            <li><a href="blog.html">Blog</a></li>
+            <li><a href="evenements.html">Événements</a></li>
+            <li><a href="academie.html">Académie</a></li>
+          </ul>
+        </div>
+        <div class="fc">
+          <h4>À propos</h4>
+          <ul>
+            <li><a href="notre-histoire.html">Notre histoire</a></li>
+            <li><a href="valeurs.html">Valeurs</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="fb">
+        <span class="fcp"
+          >© 2026 <span>ArPlay</span>. Tous droits réservés.</span
+        >
+        <div style="display: flex; gap: 20px">
+          <a
+            href="confidentialite.html"
+            style="font-size: 12px; color: var(--mt); text-decoration: none"
+            >Confidentialité</a
+          ><a
+            href="cgu.html"
+            style="font-size: 12px; color: var(--mt); text-decoration: none"
+            >CGU</a
+          ><a
+            href="cookies.html"
+            style="font-size: 12px; color: var(--mt); text-decoration: none"
+            >Cookie</a
+          >
+        </div>
+      </div>
+    </footer>
+    <script>
+      const c = document.getElementById("cur"),
+        r = document.getElementById("crg");
+      let mx = 0,
+        my = 0,
+        rx = 0,
+        ry = 0;
+      document.addEventListener("mousemove", (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        c.style.left = mx - 6 + "px";
+        c.style.top = my - 6 + "px";
+      });
+      (function a() {
+        rx += (mx - rx - 18) * 0.12;
+        ry += (my - ry - 18) * 0.12;
+        r.style.left = rx + "px";
+        r.style.top = ry + "px";
+        requestAnimationFrame(a);
+      })();
+      document.querySelectorAll("a,button,input,select").forEach((el) => {
+        el.addEventListener("mouseenter", () => {
+          c.style.transform = "scale(2)";
+          r.style.width = "50px";
+          r.style.height = "50px";
+        });
+        el.addEventListener("mouseleave", () => {
+          c.style.transform = "scale(1)";
+          r.style.width = "36px";
+          r.style.height = "36px";
+        });
+      });
+    </script>
+  </body>
+</html>

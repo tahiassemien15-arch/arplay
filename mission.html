@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ArPlay — Mission | Statistiques en Temps Réel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --green: #00e87a;
+        --green-glow: rgba(0, 232, 122, 0.3);
+        --dark: #080c0a;
+        --dark2: #0e1410;
+        --dark3: #141a17;
+        --card: #111711;
+        --border: rgba(0, 232, 122, 0.12);
+        --text: #e8f0eb;
+        --muted: #6b7d72;
+        --white: #ffffff;
+        --transition-smooth: cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--dark);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-weight: 300;
+        overflow-x: hidden;
+        cursor: none;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 1000;
+        opacity: 0.5;
+      }
+      .cursor {
+        position: fixed;
+        width: 8px;
+        height: 8px;
+        background: var(--green);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9999;
+        filter: blur(1px);
+        transition: transform 0.2s ease;
+      }
+      .cursor-ring {
+        position: fixed;
+        width: 42px;
+        height: 42px;
+        border: 1.5px solid rgba(0, 232, 122, 0.6);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9998;
+        transition:
+          width 0.3s,
+          height 0.3s,
+          border-color 0.2s;
+        backdrop-filter: blur(2px);
+      }
+      nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 900;
+        padding: 18px 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(8, 12, 10, 0.75);
+        backdrop-filter: blur(16px);
+        border-bottom: 1px solid rgba(0, 232, 122, 0.1);
+        transition: all 0.35s var(--transition-smooth);
+      }
+      nav.scrolled {
+        background: rgba(8, 12, 10, 0.92);
+        backdrop-filter: blur(20px);
+        padding: 12px 48px;
+        border-bottom-color: rgba(0, 232, 122, 0.2);
+      }
+      .logo {
+        font-family: "Bebas Neue", cursive;
+        font-size: 32px;
+        letter-spacing: 4px;
+        color: var(--white);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transition: transform 0.2s;
+      }
+      .logo:hover {
+        transform: scale(1.02);
+      }
+      .logo span {
+        color: var(--green);
+        text-shadow: 0 0 6px rgba(0, 232, 122, 0.4);
+      }
+      .logo-icon {
+        width: 38px;
+        height: 38px;
+        background: linear-gradient(135deg, var(--green), #00c96b);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        box-shadow: 0 0 10px rgba(0, 232, 122, 0.3);
+      }
+      .nav-links {
+        display: flex;
+        gap: 36px;
+        list-style: none;
+      }
+      .nav-links a {
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.25s;
+        position: relative;
+      }
+      .nav-links a::after {
+        content: "";
+        position: absolute;
+        bottom: -6px;
+        left: 0;
+        width: 0;
+        height: 2px;
+        background: var(--green);
+        transition: width 0.3s var(--transition-smooth);
+        border-radius: 2px;
+      }
+      .nav-links a:hover,
+      .nav-links a.active {
+        color: var(--green);
+      }
+      .nav-links a:hover::after,
+      .nav-links a.active::after {
+        width: 100%;
+      }
+      .nav-cta {
+        background: var(--green);
+        color: var(--dark) !important;
+        padding: 10px 28px;
+        border-radius: 30px;
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        transition: all 0.25s ease;
+        box-shadow: 0 2px 8px rgba(0, 232, 122, 0.2);
+      }
+      .nav-cta:hover {
+        background: var(--white);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0, 232, 122, 0.3);
+      }
+      .live-badge {
+        background: rgba(0, 232, 122, 0.15);
+        border: 1px solid var(--green);
+        border-radius: 40px;
+        padding: 6px 16px;
+        font-size: 11px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: var(--green);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      .live-dot {
+        width: 8px;
+        height: 8px;
+        background: var(--green);
+        border-radius: 50%;
+        animation: pulse 1.5s infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.4;
+          transform: scale(1.2);
+        }
+      }
+      .page-hero {
+        min-height: 55vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 160px 48px 80px;
+        position: relative;
+        overflow: hidden;
+        border-bottom: 1px solid var(--border);
+      }
+      .hero-bg-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(0, 232, 122, 0.05) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0, 232, 122, 0.05) 1px, transparent 1px);
+        background-size: 55px 55px;
+        animation: slowShift 20s linear infinite;
+      }
+      @keyframes slowShift {
+        0% {
+          transform: translate(0, 0);
+        }
+        100% {
+          transform: translate(55px, 55px);
+        }
+      }
+      .hero-glow {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 70% 60% at 70% 40%,
+          rgba(0, 232, 122, 0.12) 0%,
+          transparent 70%
+        );
+        pointer-events: none;
+      }
+      .page-breadcrumb {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        position: relative;
+        z-index: 2;
+        animation: fadeUp 0.7s ease both;
+      }
+      .page-breadcrumb a {
+        color: var(--green);
+        text-decoration: none;
+      }
+      .page-title {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(80px, 10vw, 150px);
+        line-height: 0.85;
+        letter-spacing: 3px;
+        color: var(--white);
+        position: relative;
+        z-index: 2;
+        animation: fadeUp 0.7s 0.1s ease both;
+      }
+      .page-title em {
+        color: var(--green);
+        font-style: normal;
+        text-shadow: 0 0 15px rgba(0, 232, 122, 0.3);
+        display: block;
+      }
+      .page-subtitle {
+        font-size: 18px;
+        color: var(--muted);
+        margin-top: 24px;
+        max-width: 620px;
+        line-height: 1.7;
+        position: relative;
+        z-index: 2;
+        animation: fadeUp 0.7s 0.2s ease both;
+      }
+      .pillars {
+        padding: 110px 48px;
+      }
+      .pillars-intro {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 80px;
+        align-items: center;
+        margin-bottom: 90px;
+      }
+      .pillars-intro h2 {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(44px, 5vw, 74px);
+        line-height: 1;
+        letter-spacing: 2px;
+        margin-bottom: 24px;
+      }
+      .pillars-intro h2 em {
+        color: var(--green);
+        font-style: normal;
+      }
+      .pillars-intro p {
+        font-size: 16px;
+        color: var(--muted);
+        line-height: 1.8;
+      }
+      .pillars-visual {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px;
+      }
+      .pillar-mini {
+        background: rgba(17, 23, 17, 0.7);
+        backdrop-filter: blur(4px);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 26px 18px;
+        transition: all 0.35s;
+      }
+      .pillar-mini:hover {
+        transform: translateY(-6px);
+        border-color: var(--green);
+        background: rgba(0, 232, 122, 0.03);
+      }
+      .pillar-mini-icon {
+        font-size: 32px;
+        margin-bottom: 14px;
+      }
+      .pillar-mini-title {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 14px;
+        color: var(--white);
+      }
+      .pillar-mini-num {
+        font-family: "Bebas Neue", cursive;
+        font-size: 32px;
+        color: var(--green);
+        letter-spacing: 2px;
+      }
+      .pillars-main {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 2px;
+        background: var(--border);
+        border-radius: 28px;
+        overflow: hidden;
+        box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.5);
+      }
+      .pillar-card {
+        background: var(--card);
+        padding: 56px 48px;
+        position: relative;
+        transition: all 0.4s;
+      }
+      .pillar-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 4px;
+        background: var(--green);
+        transform: scaleY(0);
+        transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.4, 1);
+        transform-origin: bottom;
+      }
+      .pillar-card:hover::before {
+        transform: scaleY(1);
+      }
+      .pillar-card:hover {
+        background: linear-gradient(145deg, #111711, #0c130f);
+      }
+      .pillar-num {
+        font-family: "Bebas Neue", cursive;
+        font-size: 90px;
+        color: rgba(0, 232, 122, 0.08);
+        position: absolute;
+        top: 20px;
+        right: 32px;
+        font-weight: 800;
+      }
+      .pillar-icon {
+        width: 70px;
+        height: 70px;
+        border-radius: 18px;
+        background: rgba(0, 232, 122, 0.1);
+        border: 1px solid rgba(0, 232, 122, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        margin-bottom: 32px;
+        transition: all 0.3s;
+      }
+      .pillar-card:hover .pillar-icon {
+        transform: scale(1.08) rotate(3deg);
+        background: rgba(0, 232, 122, 0.2);
+        border-color: var(--green);
+      }
+      .pillar-title {
+        font-family: "Bebas Neue", cursive;
+        font-size: 42px;
+        letter-spacing: 2px;
+        color: var(--white);
+        margin-bottom: 20px;
+      }
+      .pillar-desc {
+        font-size: 15px;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+      .pillar-tag {
+        display: inline-block;
+        margin-top: 28px;
+        background: rgba(0, 232, 122, 0.1);
+        border-radius: 40px;
+        padding: 6px 18px;
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--green);
+      }
+      .impact {
+        padding: 0 48px 120px;
+      }
+      .impact-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 28px;
+      }
+      .impact-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 42px 24px;
+        text-align: center;
+        transition: all 0.35s;
+      }
+      .impact-card:hover {
+        transform: translateY(-8px);
+        border-color: var(--green);
+        box-shadow: 0 20px 30px -10px rgba(0, 0, 0, 0.5);
+      }
+      .impact-num {
+        font-family: "Bebas Neue", cursive;
+        font-size: 64px;
+        color: var(--green);
+        letter-spacing: 2px;
+        line-height: 1;
+      }
+      .impact-label {
+        font-family: "Syne", sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-top: 12px;
+      }
+      .trend-up {
+        font-size: 11px;
+        color: var(--green);
+        margin-top: 8px;
+        opacity: 0.8;
+      }
+      .manifesto {
+        padding: 110px 48px;
+        background: radial-gradient(circle at 30% 20%, #0c130f, var(--dark2));
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+      }
+      .manifesto-inner {
+        max-width: 1000px;
+        margin: 0 auto;
+        text-align: center;
+      }
+      .manifesto-quote {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(40px, 6vw, 78px);
+        line-height: 1.1;
+        color: var(--white);
+        letter-spacing: 2px;
+        margin-bottom: 32px;
+      }
+      .manifesto-quote em {
+        color: var(--green);
+        font-style: normal;
+      }
+      .page-cta {
+        background: var(--green);
+        padding: 90px 48px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 40px;
+      }
+      .cta-title {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(38px, 5vw, 68px);
+        color: var(--dark);
+        letter-spacing: 2px;
+        line-height: 1.1;
+      }
+      .btn-dark {
+        background: var(--dark);
+        color: var(--green);
+        padding: 18px 44px;
+        border-radius: 40px;
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        transition: all 0.3s;
+      }
+      .btn-dark:hover {
+        background: #1a2a22;
+        transform: translateY(-3px);
+      }
+      footer {
+        background: var(--dark2);
+        border-top: 1px solid var(--border);
+        padding: 64px 48px 36px;
+      }
+      .footer-top {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 48px;
+        margin-bottom: 56px;
+      }
+      .footer-logo {
+        font-family: "Bebas Neue", cursive;
+        font-size: 28px;
+        letter-spacing: 4px;
+        color: var(--white);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        margin-bottom: 18px;
+      }
+      .footer-tagline {
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.7;
+        max-width: 280px;
+      }
+      .socials {
+        display: flex;
+        gap: 12px;
+        margin-top: 20px;
+      }
+      .social-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        transition: all 0.2s;
+        text-decoration: none;
+        color: var(--muted);
+      }
+      .social-btn:hover {
+        border-color: var(--green);
+        color: var(--green);
+      }
+      .footer-col h4 {
+        font-family: "Syne", sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        margin-bottom: 24px;
+        color: var(--muted);
+      }
+      .footer-col ul li {
+        margin-bottom: 12px;
+      }
+      .footer-col ul a {
+        font-size: 14px;
+        color: var(--muted);
+        text-decoration: none;
+      }
+      .footer-col ul a:hover {
+        color: var(--green);
+      }
+      .footer-bottom {
+        padding-top: 32px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+      .footer-copy {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .footer-copy span {
+        color: var(--green);
+      }
+      .reveal {
+        opacity: 0;
+        transform: translateY(40px);
+        transition:
+          opacity 0.85s cubic-bezier(0.2, 0.9, 0.3, 1),
+          transform 0.85s ease;
+      }
+      .reveal.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(35px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @media (max-width: 900px) {
+        nav {
+          padding: 14px 24px;
+        }
+        .nav-links {
+          display: none;
+        }
+        .page-hero {
+          padding: 120px 24px 60px;
+        }
+        .pillars {
+          padding: 70px 24px;
+        }
+        .pillars-intro {
+          grid-template-columns: 1fr;
+          gap: 48px;
+        }
+        .pillars-main {
+          grid-template-columns: 1fr;
+        }
+        .impact-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .impact {
+          padding: 0 24px 80px;
+        }
+        .manifesto {
+          padding: 80px 24px;
+        }
+        .page-cta {
+          flex-direction: column;
+          text-align: center;
+          padding: 60px 24px;
+        }
+        .footer-top {
+          grid-template-columns: 1fr 1fr;
+          gap: 32px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cursor" id="cursor"></div>
+    <div class="cursor-ring" id="cursorRing"></div>
+
+    <nav id="navbar">
+      <a href="index.html" class="logo"
+        ><div class="logo-icon">⚽</div>
+        Ar<span>Play</span></a
+      >
+      <ul class="nav-links">
+        <li><a href="arplay.html">Accueil</a></li>
+        <li><a href="mission.html" class="active">Mission</a></li>
+        <li>
+          <a href="histoire.html">Histoire</a>
+        </li>
+        <li>
+          <a href="matchs.html" class="protected" data-section="Matchs"
+            >Matchs</a
+          >
+        </li>
+        <li>
+          <a href="classement.html" class="protected" data-section="leaderboard"
+            >Classement</a
+          >
+        </li>
+        <li>
+          <a href="communaute.html" class="protected" data-section="Communauté"
+            >Communauté</a
+          >
+        </li>
+      </ul>
+      <a href="rejoindre.html" class="nav-cta">Rejoindre</a>
+    </nav>
+
+    <div class="page-hero">
+      <div class="hero-bg-grid"></div>
+      <div class="hero-glow"></div>
+      <div class="page-breadcrumb">
+        <a href="index.html">Accueil</a> →
+        <span style="color: var(--green)">Mission</span>
+      </div>
+      <div></div>
+      <h1 class="page-title">Notre<em>Mission</em></h1>
+      <p class="page-subtitle">
+        Chaque nouveau visiteur fait grimper les compteurs en temps réel. Plus
+        nous sommes nombreux, plus l'impact grandit. Actuellement
+        <strong id="onlineNow" style="color: var(--green)">0</strong>
+        personne(s) sur le site.
+      </p>
+    </div>
+
+    <section class="pillars">
+      <div class="pillars-intro">
+        <div class="reveal">
+          <div
+            style="
+              font-family: &quot;Syne&quot;;
+              font-size: 11px;
+              font-weight: 700;
+              letter-spacing: 4px;
+              color: var(--green);
+              margin-bottom: 20px;
+              display: flex;
+              align-items: center;
+              gap: 12px;
+            "
+          >
+            <span
+              style="width: 40px; height: 2px; background: var(--green)"
+            ></span
+            >Croissance en direct
+          </div>
+          <h2>L'impact <em>grandit</em> avec vous</h2>
+          <p>
+            Chaque visiteur unique qui découvre ArPlay fait évoluer ces
+            chiffres. Ils démarrent à zéro et augmentent en fonction du nombre
+            total de personnes qui ont visité le site.
+          </p>
+          <p style="margin-top: 12px; color: var(--green); font-weight: 500">
+            ✨ Plus de visiteurs = plus d'impact !
+          </p>
+        </div>
+        <div class="pillars-visual reveal" id="liveStats">
+          <div class="pillar-mini">
+            <div class="pillar-mini-icon">🤝</div>
+            <div class="pillar-mini-title">Connexions créées</div>
+            <div class="pillar-mini-num" id="liveConnexions">0</div>
+          </div>
+          <div class="pillar-mini">
+            <div class="pillar-mini-icon">⚽</div>
+            <div class="pillar-mini-title">Matchs organisés</div>
+            <div class="pillar-mini-num" id="liveMatches">0</div>
+          </div>
+          <div class="pillar-mini">
+            <div class="pillar-mini-icon">🏆</div>
+            <div class="pillar-mini-title">Tournois actifs</div>
+            <div class="pillar-mini-num" id="liveTournois">0</div>
+          </div>
+          <div class="pillar-mini">
+            <div class="pillar-mini-icon">🌍</div>
+            <div class="pillar-mini-title">Pays représentés</div>
+            <div class="pillar-mini-num" id="livePays">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pillars-main reveal">
+        <div class="pillar-card">
+          <div class="pillar-num">01</div>
+          <div class="pillar-icon">🤝</div>
+          <div class="pillar-title">Connecter</div>
+          <p class="pillar-desc">
+            Rassembler les footballeurs de tous horizons, créer des liens
+            authentiques autour de la passion du jeu.
+          </p>
+          <span class="pillar-tag">Réseau social football</span>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-num">02</div>
+          <div class="pillar-icon">📈</div>
+          <div class="pillar-title">Progresser</div>
+          <p class="pillar-desc">
+            Offrir des statistiques avancées, analyses vidéo et coaching
+            personnalisé pour chaque joueur.
+          </p>
+          <span class="pillar-tag">Analytics & coaching</span>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-num">03</div>
+          <div class="pillar-icon">🌟</div>
+          <div class="pillar-title">Célébrer</div>
+          <p class="pillar-desc">
+            Mettre en lumière les exploits et les talents de notre communauté
+            grandissante.
+          </p>
+          <span class="pillar-tag">Moments & highlights</span>
+        </div>
+        <div class="pillar-card">
+          <div class="pillar-num">04</div>
+          <div class="pillar-icon">💬</div>
+          <div class="pillar-title">Partager</div>
+          <p class="pillar-desc">
+            Un espace d'échange bienveillant où l'entraide et le fair-play sont
+            rois.
+          </p>
+          <span class="pillar-tag">Communauté bienveillante</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="impact">
+      <div style="text-align: center; margin-bottom: 60px" class="reveal">
+        <div
+          style="
+            font-family: &quot;Syne&quot;;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            color: var(--green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 16px;
+          "
+        >
+          <span
+            style="width: 40px; height: 2px; background: var(--green)"
+          ></span
+          >Métriques globales<span
+            style="width: 40px; height: 2px; background: var(--green)"
+          ></span>
+        </div>
+        <h2
+          style="
+            font-family: &quot;Bebas Neue&quot;;
+            font-size: clamp(40px, 5vw, 66px);
+            letter-spacing: 2px;
+          "
+        >
+          Des chiffres qui <em style="color: var(--green)">vivent</em>
+        </h2>
+      </div>
+      <div class="impact-grid reveal" id="impactGrid">
+        <div class="impact-card">
+          <div class="impact-num" id="playersCount">0</div>
+          <div class="impact-label">Joueurs actifs</div>
+          <div class="trend-up">↑ +1 par visiteur</div>
+        </div>
+        <div class="impact-card">
+          <div class="impact-num" id="matchesCount">0</div>
+          <div class="impact-label">Matchs joués</div>
+          <div class="trend-up">↑ +0.2 par visiteur</div>
+        </div>
+        <div class="impact-card">
+          <div class="impact-num" id="countriesCount">0</div>
+          <div class="impact-label">Pays</div>
+          <div class="trend-up">↑ tous les 10 visiteurs</div>
+        </div>
+        <div class="impact-card">
+          <div class="impact-num" id="satisfactionCount">0%</div>
+          <div class="impact-label">Satisfaction</div>
+          <div class="trend-up">★ augmente avec la communauté</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="manifesto">
+      <div class="manifesto-inner reveal">
+        <div
+          style="
+            font-family: &quot;Syne&quot;;
+            font-size: 11px;
+            letter-spacing: 4px;
+            color: var(--green);
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+          "
+        >
+          <span
+            style="width: 40px; height: 2px; background: var(--green)"
+          ></span
+          >Notre manifeste<span
+            style="width: 40px; height: 2px; background: var(--green)"
+          ></span>
+        </div>
+        <div class="manifesto-quote">
+          "Le football n'est pas qu'un sport — c'est un
+          <em>langage universel</em> que nous amplifions"
+        </div>
+        <a
+          href="rejoindre.html"
+          style="
+            background: var(--green);
+            color: var(--dark);
+            padding: 16px 44px;
+            border-radius: 40px;
+            font-family: &quot;Syne&quot;;
+            font-weight: 800;
+            font-size: 13px;
+            letter-spacing: 2px;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s;
+          "
+          >Rejoindre le mouvement →</a
+        >
+      </div>
+    </section>
+
+    <section class="page-cta">
+      <div class="reveal">
+        <h2 class="cta-title">Tu partages notre<br />vision du football ?</h2>
+        <p class="cta-sub">Rejoins-nous et fais grandir la communauté !</p>
+      </div>
+      <div class="reveal">
+        <a href="rejoindre.html" class="btn-dark">Créer mon compte →</a>
+      </div>
+    </section>
+
+    <footer>
+      <div class="footer-top">
+        <div>
+          <a href="index.html" class="footer-logo"
+            ><div
+              class="logo-icon"
+              style="width: 28px; height: 28px; font-size: 14px"
+            >
+              ⚽
+            </div>
+            Ar<span>Play</span></a
+          >
+          <p class="footer-tagline">
+            La plateforme qui connecte les passionnés de football. Statistiques
+            en temps réel.
+          </p>
+          <div class="socials">
+            <a href="#" class="social-btn">𝕏</a
+            ><a href="#" class="social-btn">📸</a
+            ><a href="#" class="social-btn">🎵</a
+            ><a href="#" class="social-btn">💼</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Plateforme</h4>
+          <ul>
+            <li><a href="matchs.html">Matchs</a></li>
+            <li><a href="classement.html">Classement</a></li>
+            <li><a href="communaute.html">Communauté</a></li>
+            <li><a href="rejoindre.html">Rejoindre</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>À propos</h4>
+          <ul>
+            <li><a href="mission.html">Mission</a></li>
+            <li><a href="histoire.html">Histoire</a></li>
+            <li><a href="valeurs.html">Valeurs</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Ressources</h4>
+          <ul>
+            <li><a href="blog.html">Blog</a></li>
+            <li><a href="#">FAQ</a></li>
+            <li><a href="presse.html">Presse</a></li>
+            <li><a href="carrieres.html">Carrières</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span class="footer-copy"
+          >© 2026 <span>ArPlay</span>. Tous droits réservés.</span
+        >
+        <div style="display: flex; gap: 24px">
+          <a
+            href="confidentialite.html"
+            style="font-size: 13px; color: var(--muted)"
+            >Confidentialité</a
+          ><a href="cgu.html" style="font-size: 13px; color: var(--muted)"
+            >CGU</a
+          ><a href="cookies.html" style="font-size: 13px; color: var(--muted)"
+            >Cookies</a
+          >
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // Curseur
+      const cursor = document.getElementById("cursor"),
+        ring = document.getElementById("cursorRing");
+      let mx = 0,
+        my = 0,
+        rx = 0,
+        ry = 0;
+      document.addEventListener("mousemove", (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        cursor.style.left = mx - 4 + "px";
+        cursor.style.top = my - 4 + "px";
+      });
+      (function animateRing() {
+        rx += (mx - rx - 21) * 0.12;
+        ry += (my - ry - 21) * 0.12;
+        ring.style.left = rx + "px";
+        ring.style.top = ry + "px";
+        requestAnimationFrame(animateRing);
+      })();
+      document.querySelectorAll("a, button, .nav-cta").forEach((el) => {
+        el.addEventListener("mouseenter", () => {
+          cursor.style.transform = "scale(2.2)";
+          ring.style.width = "58px";
+          ring.style.height = "58px";
+        });
+        el.addEventListener("mouseleave", () => {
+          cursor.style.transform = "scale(1)";
+          ring.style.width = "42px";
+          ring.style.height = "42px";
+        });
+      });
+      window.addEventListener("scroll", () =>
+        document
+          .getElementById("navbar")
+          .classList.toggle("scrolled", window.scrollY > 60),
+      );
+
+      const observer = new IntersectionObserver(
+        (entries) =>
+          entries.forEach(
+            (e) => e.isIntersecting && e.target.classList.add("visible"),
+          ),
+        { threshold: 0.12 },
+      );
+      document
+        .querySelectorAll(".reveal")
+        .forEach((el) => observer.observe(el));
+
+      // ========== SYSTÈME TEMPS RÉEL - TOUT DÉMARRE À ZÉRO ==========
+
+      // Clés de stockage
+      const STORAGE_KEYS = {
+        TOTAL_VISITORS: "arplay_total_visitors",
+        TOTAL_MATCHES: "arplay_total_matches",
+        TOTAL_CONNECTIONS: "arplay_total_connections",
+        TOTAL_COUNTRIES: "arplay_total_countries",
+        ACTIVE_TOURNAMENTS: "arplay_active_tournaments",
+      };
+
+      // Initialiser toutes les stats à 0 si pas de données
+      function initStatsToZero() {
+        if (!localStorage.getItem(STORAGE_KEYS.TOTAL_VISITORS)) {
+          localStorage.setItem(STORAGE_KEYS.TOTAL_VISITORS, "0");
+          localStorage.setItem(STORAGE_KEYS.TOTAL_MATCHES, "0");
+          localStorage.setItem(STORAGE_KEYS.TOTAL_CONNECTIONS, "0");
+          localStorage.setItem(STORAGE_KEYS.TOTAL_COUNTRIES, "0");
+          localStorage.setItem(STORAGE_KEYS.ACTIVE_TOURNAMENTS, "0");
+        }
+      }
+
+      // Formater les nombres (K pour milliers)
+      function formatNumber(num) {
+        if (num >= 1000000) return (num / 1000000).toFixed(1) + "M";
+        if (num >= 1000) return (num / 1000).toFixed(0) + "K";
+        return num.toString();
+      }
+
+      // Mettre à jour tous les affichages
+      function updateAllStats() {
+        const totalVisitors =
+          parseInt(localStorage.getItem(STORAGE_KEYS.TOTAL_VISITORS)) || 0;
+        const totalMatches =
+          parseInt(localStorage.getItem(STORAGE_KEYS.TOTAL_MATCHES)) || 0;
+        const totalConnections =
+          parseInt(localStorage.getItem(STORAGE_KEYS.TOTAL_CONNECTIONS)) || 0;
+        const totalCountries =
+          parseInt(localStorage.getItem(STORAGE_KEYS.TOTAL_COUNTRIES)) || 0;
+        const activeTournaments =
+          parseInt(localStorage.getItem(STORAGE_KEYS.ACTIVE_TOURNAMENTS)) || 0;
+
+        // Mise à jour des éléments
+        const playersEl = document.getElementById("playersCount");
+        const matchesEl = document.getElementById("matchesCount");
+        const countriesEl = document.getElementById("countriesCount");
+        const satisfactionEl = document.getElementById("satisfactionCount");
+        const connexionsEl = document.getElementById("liveConnexions");
+        const matchesMiniEl = document.getElementById("liveMatches");
+        const tournoisEl = document.getElementById("liveTournois");
+        const paysEl = document.getElementById("livePays");
+
+        if (playersEl) playersEl.innerText = formatNumber(totalVisitors);
+        if (matchesEl) matchesEl.innerText = formatNumber(totalMatches);
+        if (countriesEl) countriesEl.innerText = totalCountries;
+        if (connexionsEl)
+          connexionsEl.innerText = formatNumber(totalConnections);
+        if (matchesMiniEl) matchesMiniEl.innerText = formatNumber(totalMatches);
+        if (tournoisEl) tournoisEl.innerText = activeTournaments;
+        if (paysEl) paysEl.innerText = totalCountries;
+
+        // Satisfaction basée sur le nombre de visiteurs (max 98%)
+        let satisfaction = Math.min(98, Math.floor(totalVisitors / 2));
+        if (satisfactionEl) satisfactionEl.innerText = satisfaction + "%";
+      }
+
+      // Gérer les utilisateurs en ligne (session)
+      function updateOnlineUsers() {
+        let onlineUsers =
+          JSON.parse(localStorage.getItem("arplay_online_users")) || [];
+        const sessionId =
+          sessionStorage.getItem("arplay_session_id") ||
+          Math.random().toString(36).substr(2, 9);
+        sessionStorage.setItem("arplay_session_id", sessionId);
+
+        // Nettoyer les sessions expirées (plus de 30 secondes)
+        const now = Date.now();
+        onlineUsers = onlineUsers.filter((u) => now - u.lastSeen < 30000);
+
+        // Ajouter ou mettre à jour la session actuelle
+        const existingIndex = onlineUsers.findIndex((u) => u.id === sessionId);
+        if (existingIndex >= 0) {
+          onlineUsers[existingIndex].lastSeen = now;
+        } else {
+          onlineUsers.push({ id: sessionId, lastSeen: now });
+        }
+
+        localStorage.setItem(
+          "arplay_online_users",
+          JSON.stringify(onlineUsers),
+        );
+
+        // Mettre à jour l'affichage en ligne
+        const onlineNowSpan = document.getElementById("onlineNow");
+        const onlineCountSpan = document.getElementById("onlineCount");
+        if (onlineNowSpan) onlineNowSpan.innerText = onlineUsers.length;
+        if (onlineCountSpan) onlineCountSpan.innerText = onlineUsers.length;
+
+        // Heartbeat
+        setTimeout(() => updateOnlineUsers(), 15000);
+      }
+
+      // Enregistrer un nouveau visiteur unique
+      function registerVisitor() {
+        const hasVisited = sessionStorage.getItem("arplay_visited");
+        if (!hasVisited) {
+          sessionStorage.setItem("arplay_visited", "true");
+
+          // Incrémenter le nombre total de visiteurs uniques
+          let totalVisitors =
+            parseInt(localStorage.getItem(STORAGE_KEYS.TOTAL_VISITORS)) || 0;
+          totalVisitors += 1;
+          localStorage.setItem(STORAGE_KEYS.TOTAL_VISITORS, totalVisitors);
+
+          // Incrémenter les connexions créées (liées aux visiteurs) : chaque visiteur = 2-4 connexions
+          let totalConnections =
+            parseInt(localStorage.getItem(STORAGE_KEYS.TOTAL_CONNECTIONS)) || 0;
+          totalConnections += Math.floor(Math.random() * 3) + 2;
+          localStorage.setItem(
+            STORAGE_KEYS.TOTAL_CONNECTIONS,
+            totalConnections,
+          );
+
+          // Incrémenter les matchs : 0-2 matchs par visiteur
+          let totalMatches =
+            parseInt(localStorage.getItem(STORAGE_KEYS.TOTAL_MATCHES)) || 0;
+          totalMatches +=
+            Math.floor(Math.random() * 2) + (Math.random() > 0.6 ? 1 : 0);
+          localStorage.setItem(STORAGE_KEYS.TOTAL_MATCHES, totalMatches);
+
+          // Tournois actifs : +1 tous les 3 visiteurs environ
+          let activeTournaments =
+            parseInt(localStorage.getItem(STORAGE_KEYS.ACTIVE_TOURNAMENTS)) ||
+            0;
+          if (totalVisitors % 3 === 0) {
+            activeTournaments += 1;
+            localStorage.setItem(
+              STORAGE_KEYS.ACTIVE_TOURNAMENTS,
+              activeTournaments,
+            );
+          }
+
+          // Nouveaux pays : +1 tous les 8 visiteurs
+          let totalCountries =
+            parseInt(localStorage.getItem(STORAGE_KEYS.TOTAL_COUNTRIES)) || 0;
+          if (
+            totalVisitors % 8 === 0 &&
+            totalVisitors > 0 &&
+            totalCountries < 195
+          ) {
+            totalCountries += 1;
+            localStorage.setItem(STORAGE_KEYS.TOTAL_COUNTRIES, totalCountries);
+          }
+
+          // Animation de mise à jour
+          animateNumberUpdate();
+          updateAllStats();
+        }
+      }
+
+      // Animation lors de l'augmentation
+      function animateNumberUpdate() {
+        const allNumbers = document.querySelectorAll(
+          ".pillar-mini-num, .impact-num",
+        );
+        allNumbers.forEach((el) => {
+          el.style.animation = "none";
+          el.offsetHeight;
+          el.style.animation = "fadeUp 0.3s ease";
+        });
+      }
+
+      // Simulation d'activité continue (croissance naturelle)
+      function simulateContinuousGrowth() {
+        setInterval(() => {
+          // Petite croissance organique toutes les 45 secondes
+          if (Math.random() < 0.4) {
+            let totalMatches =
+              parseInt(localStorage.getItem(STORAGE_KEYS.TOTAL_MATCHES)) || 0;
+            totalMatches += Math.floor(Math.random() * 2);
+            localStorage.setItem(STORAGE_KEYS.TOTAL_MATCHES, totalMatches);
+          }
+
+          if (Math.random() < 0.35) {
+            let totalConnections =
+              parseInt(localStorage.getItem(STORAGE_KEYS.TOTAL_CONNECTIONS)) ||
+              0;
+            totalConnections += Math.floor(Math.random() * 3);
+            localStorage.setItem(
+              STORAGE_KEYS.TOTAL_CONNECTIONS,
+              totalConnections,
+            );
+          }
+
+          if (Math.random() < 0.2) {
+            let activeTournaments =
+              parseInt(localStorage.getItem(STORAGE_KEYS.ACTIVE_TOURNAMENTS)) ||
+              0;
+            activeTournaments += Math.floor(Math.random() * 1);
+            localStorage.setItem(
+              STORAGE_KEYS.ACTIVE_TOURNAMENTS,
+              activeTournaments,
+            );
+          }
+
+          updateAllStats();
+        }, 45000);
+      }
+
+      // Animation des compteurs au scroll (effet de comptage)
+      function animateCountersOnScroll() {
+        const impactSection = document.querySelector(".impact");
+        if (!impactSection) return;
+
+        let animated = false;
+        const observerCounter = new IntersectionObserver(
+          (entries) => {
+            if (entries[0].isIntersecting && !animated) {
+              animated = true;
+              const nums = document.querySelectorAll(".impact-num");
+              nums.forEach((num) => {
+                num.style.animation = "none";
+                num.offsetHeight;
+                num.style.animation = "fadeUp 0.5s ease";
+              });
+            }
+          },
+          { threshold: 0.3 },
+        );
+        observerCounter.observe(impactSection);
+      }
+
+      // Initialisation
+      initStatsToZero();
+      registerVisitor();
+      updateAllStats();
+      updateOnlineUsers();
+      animateCountersOnScroll();
+      simulateContinuousGrowth();
+
+      // Mettre à jour toutes les 3 secondes
+      setInterval(() => {
+        updateAllStats();
+        updateOnlineUsers();
+      }, 3000);
+
+      // Protection des liens protégés
+      const protectedLinks = document.querySelectorAll("a.protected");
+      protectedLinks.forEach((link) => {
+        link.addEventListener("click", async function (e) {
+          e.preventDefault();
+          const fakeSession = localStorage.getItem("arplay_auth") === "true";
+          if (!fakeSession) window.location.href = "rejoindre.html";
+          else window.location.href = link.href;
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>ArPlay — CGU</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --green: #00e87a;
+        --dark: #080c0a;
+        --dark2: #0e1410;
+        --dark3: #141a17;
+        --card: #111711;
+        --border: rgba(0, 232, 122, 0.12);
+        --text: #e8f0eb;
+        --muted: #6b7d72;
+        --white: #ffffff;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--dark);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-weight: 300;
+        overflow-x: hidden;
+        cursor: none;
+      }
+      .cursor {
+        position: fixed;
+        width: 12px;
+        height: 12px;
+        background: var(--green);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9999;
+        transition: transform 0.1s;
+        mix-blend-mode: screen;
+      }
+      .cursor-ring {
+        position: fixed;
+        width: 36px;
+        height: 36px;
+        border: 1px solid rgba(0, 232, 122, 0.5);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9998;
+        transition:
+          width 0.25s,
+          height 0.25s;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 1000;
+        opacity: 0.4;
+      }
+      /* NAV */
+      nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 900;
+        padding: 20px 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(8, 12, 10, 0.95);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(0, 232, 122, 0.06);
+      }
+      .logo {
+        font-family: "Bebas Neue", cursive;
+        font-size: 32px;
+        letter-spacing: 4px;
+        color: var(--white);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .logo span {
+        color: var(--green);
+      }
+      .logo-icon {
+        width: 36px;
+        height: 36px;
+        background: var(--green);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+      .nav-links {
+        display: flex;
+        gap: 36px;
+        list-style: none;
+      }
+      .nav-links a {
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s;
+        position: relative;
+      }
+      .nav-links a::after {
+        content: "";
+        position: absolute;
+        bottom: -4px;
+        left: 0;
+        width: 0;
+        height: 1px;
+        background: var(--green);
+        transition: width 0.3s;
+      }
+      .nav-links a:hover {
+        color: var(--green);
+      }
+      .nav-links a:hover::after {
+        width: 100%;
+      }
+      .nav-cta {
+        background: var(--green);
+        color: var(--dark) !important;
+        padding: 10px 24px;
+        border-radius: 2px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+      }
+      .nav-cta:hover {
+        background: var(--white);
+        transform: translateY(-1px);
+      }
+      /* PAGE HERO */
+      .page-hero {
+        padding: 140px 48px 64px;
+        border-bottom: 1px solid var(--border);
+        position: relative;
+        overflow: hidden;
+      }
+      .page-hero-bg {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 50% 80% at 20% 50%,
+          rgba(0, 232, 122, 0.06) 0%,
+          transparent 70%
+        );
+      }
+      .page-breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 24px;
+      }
+      .page-breadcrumb a {
+        color: var(--green);
+        text-decoration: none;
+      }
+      .page-breadcrumb span {
+        color: var(--muted);
+      }
+      .page-icon {
+        font-size: 52px;
+        margin-bottom: 20px;
+        display: block;
+      }
+      .page-title {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(52px, 7vw, 96px);
+        line-height: 0.95;
+        letter-spacing: 2px;
+        color: var(--white);
+        margin-bottom: 16px;
+      }
+      .page-title em {
+        color: var(--green);
+        font-style: normal;
+      }
+      .page-meta {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        margin-top: 20px;
+      }
+      .page-date {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .realtime-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(0, 232, 122, 0.08);
+        border: 1px solid rgba(0, 232, 122, 0.2);
+        border-radius: 100px;
+        padding: 4px 12px;
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .realtime-badge.live {
+        color: var(--green);
+      }
+      .realtime-dot {
+        width: 5px;
+        height: 5px;
+        background: var(--muted);
+        border-radius: 50%;
+      }
+      .realtime-badge.live .realtime-dot {
+        background: var(--green);
+        animation: pulse 2s infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.5;
+          transform: scale(0.8);
+        }
+      }
+      /* LAYOUT */
+      .page-layout {
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        gap: 0;
+        min-height: 60vh;
+      }
+      /* SIDEBAR */
+      .sidebar {
+        border-right: 1px solid var(--border);
+        padding: 48px 32px;
+        position: sticky;
+        top: 80px;
+        align-self: start;
+      }
+      .sidebar-title {
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 20px;
+      }
+      .sidebar-nav {
+        list-style: none;
+      }
+      .sidebar-nav li {
+        margin-bottom: 4px;
+      }
+      .sidebar-nav a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 14px;
+        border-radius: 6px;
+        font-family: "Syne", sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        text-decoration: none;
+        transition: all 0.2s;
+        cursor: none;
+      }
+      .sidebar-nav a:hover,
+      .sidebar-nav a.active {
+        background: rgba(0, 232, 122, 0.08);
+        color: var(--green);
+      }
+      .sidebar-nav a .dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--border);
+        flex-shrink: 0;
+        transition: background 0.2s;
+      }
+      .sidebar-nav a:hover .dot,
+      .sidebar-nav a.active .dot {
+        background: var(--green);
+      }
+      /* CONTENT */
+      .content-area {
+        padding: 48px 64px 96px;
+      }
+      .content-loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 300px;
+        gap: 16px;
+        color: var(--muted);
+      }
+      .spinner {
+        width: 36px;
+        height: 36px;
+        border: 2px solid var(--border);
+        border-top-color: var(--green);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      /* SECTION */
+      .content-section {
+        margin-bottom: 56px;
+        animation: fadeUp 0.5s ease both;
+      }
+      .content-section:nth-child(2) {
+        animation-delay: 0.05s;
+      }
+      .content-section:nth-child(3) {
+        animation-delay: 0.1s;
+      }
+      .content-section:nth-child(4) {
+        animation-delay: 0.15s;
+      }
+      .content-section:nth-child(5) {
+        animation-delay: 0.2s;
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .section-anchor {
+        display: block;
+        height: 80px;
+        margin-top: -80px;
+        visibility: hidden;
+      }
+      .section-label-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--green);
+        margin-bottom: 12px;
+      }
+      .section-label-tag::before {
+        content: "";
+        width: 24px;
+        height: 1px;
+        background: var(--green);
+      }
+      .section-heading {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(28px, 3vw, 42px);
+        letter-spacing: 2px;
+        color: var(--white);
+        margin-bottom: 20px;
+        line-height: 1;
+      }
+      .section-body {
+        font-size: 15px;
+        line-height: 1.85;
+        color: var(--muted);
+      }
+      .section-body p {
+        margin-bottom: 16px;
+      }
+      .section-body p:last-child {
+        margin-bottom: 0;
+      }
+      .section-body strong {
+        color: var(--text);
+        font-weight: 500;
+      }
+      .section-body ul {
+        margin: 12px 0 16px 20px;
+      }
+      .section-body ul li {
+        margin-bottom: 8px;
+        position: relative;
+      }
+      .section-body ul li::marker {
+        color: var(--green);
+      }
+      .section-divider {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 48px 0;
+      }
+      /* UPDATED BADGE */
+      .updated-flash {
+        animation: updFlash 0.8s ease;
+      }
+      @keyframes updFlash {
+        0% {
+          background: rgba(0, 232, 122, 0.08);
+          border-radius: 8px;
+        }
+        100% {
+          background: transparent;
+        }
+      }
+      /* FOOTER */
+      .page-footer {
+        border-top: 1px solid var(--border);
+        padding: 32px 48px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: var(--dark2);
+      }
+      .footer-copy {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .footer-copy span {
+        color: var(--green);
+      }
+      .footer-links {
+        display: flex;
+        gap: 24px;
+      }
+      .footer-links a {
+        font-size: 13px;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s;
+        cursor: none;
+      }
+      .footer-links a:hover,
+      .footer-links a.current {
+        color: var(--green);
+      }
+      @media (max-width: 900px) {
+        nav {
+          padding: 16px 24px;
+        }
+        .nav-links {
+          display: none;
+        }
+        .page-hero {
+          padding: 100px 24px 48px;
+        }
+        .page-layout {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          display: none;
+        }
+        .content-area {
+          padding: 32px 24px 64px;
+        }
+        .page-footer {
+          flex-direction: column;
+          gap: 12px;
+          text-align: center;
+          padding: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cursor" id="cursor"></div>
+    <div class="cursor-ring" id="cursorRing"></div>
+
+    <nav>
+      <a href="arplay.html" class="logo"
+        ><div class="logo-icon">⚽</div>
+        Ar<span>Play</span></a
+      >
+      <ul class="nav-links">
+        <li><a href="arplay.html#accueil">Accueil</a></li>
+        <li><a href="arplay.html#mission">Mission</a></li>
+        <li><a href="arplay.html#matchs">Matchs</a></li>
+        <li><a href="arplay.html#classement">Classement</a></li>
+        <li><a href="arplay.html#communaute">Communauté</a></li>
+      </ul>
+      <a href="rejoindre.html" class="nav-cta">Rejoindre</a>
+    </nav>
+
+    <div class="page-hero">
+      <div class="page-hero-bg"></div>
+      <div style="position: relative; z-index: 2">
+        <div class="page-breadcrumb">
+          <a href="arplay.html">ArPlay</a>
+          <span>›</span>
+          <span>CGU</span>
+        </div>
+        <span class="page-icon">📋</span>
+        <h1 class="page-title" id="pageTitle">CGU</h1>
+        <div class="page-meta">
+          <span class="page-date" id="pageDate">Chargement...</span>
+          <div class="realtime-badge" id="realtimeBadge">
+            <div class="realtime-dot"></div>
+            <span>Temps réel</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-layout">
+      <aside class="sidebar">
+        <div class="sidebar-title">Sommaire</div>
+        <ul class="sidebar-nav" id="sidebarNav">
+          <li>
+            <a href="#" style="color: var(--muted)"
+              ><div class="dot"></div>
+              Chargement...</a
+            >
+          </li>
+        </ul>
+      </aside>
+      <main class="content-area" id="contentArea">
+        <div class="content-loading">
+          <div class="spinner"></div>
+          <span
+            style="
+              font-family: &quot;Syne&quot;, sans-serif;
+              font-size: 12px;
+              letter-spacing: 2px;
+              text-transform: uppercase;
+            "
+            >Chargement du contenu...</span
+          >
+        </div>
+      </main>
+    </div>
+
+    <footer class="page-footer">
+      <span class="footer-copy"
+        >© 2026 <span>ArPlay</span>. Tous droits réservés.</span
+      >
+      <div class="footer-links">
+        <a href="confidentialite.html" class="">Confidentialité</a>
+        <a href="cgu.html" class="current">CGU</a>
+        <a href="cookies.html" class="">Cookies</a>
+      </div>
+    </footer>
+
+    <script>
+      const { createClient } = supabase;
+      const sb = createClient(
+        "https://qwenoqeprbibwqfcaciu.supabase.co",
+        "sb_publishable_R8-i0r9wjxidY8_dlPrIrw_8QWpKH5c",
+      );
+      const PAGE_ID = "cgu";
+
+      // Fallback content (used if Supabase table doesn't exist yet)
+      const FALLBACK = [
+        {
+          label: "ACCEPTATION",
+          titre: "Acceptation des conditions",
+          contenu:
+            "<p>En accédant à ArPlay et en utilisant nos services, tu acceptes sans réserve les présentes Conditions Générales d'Utilisation. Si tu n'acceptes pas ces conditions, tu ne dois pas utiliser la plateforme.</p><p>ArPlay se réserve le droit de modifier ces conditions à tout moment. Les modifications entrent en vigueur dès leur publication sur le site.</p>",
+        },
+        {
+          label: "INSCRIPTION",
+          titre: "Inscription et compte",
+          contenu:
+            "<p>Pour accéder à toutes les fonctionnalités d'ArPlay, tu dois créer un compte. Tu t'engages à :</p><ul><li>Fournir des informations exactes et à jour</li><li>Maintenir la confidentialité de ton mot de passe</li><li>Ne pas créer de compte au nom d'une autre personne</li><li>Être âgé d'au moins <strong>13 ans</strong></li></ul><p>Tu es entièrement responsable des activités réalisées depuis ton compte.</p>",
+        },
+        {
+          label: "RÈGLES",
+          titre: "Règles de la communauté",
+          contenu:
+            "<p>ArPlay est une plateforme basée sur le <strong>fair-play et le respect mutuel</strong>. Les comportements suivants sont strictement interdits :</p><ul><li>Insultes, harcèlement ou discrimination sous toute forme</li><li>Triche ou manipulation des statistiques</li><li>Usurpation d'identité</li><li>Spam ou contenu publicitaire non autorisé</li><li>Tout contenu illégal ou contraire aux bonnes mœurs</li></ul><p>Tout manquement à ces règles peut entraîner la suspension ou la suppression définitive du compte.</p>",
+        },
+        {
+          label: "PROPRIÉTÉ",
+          titre: "Propriété intellectuelle",
+          contenu:
+            "<p>Tous les contenus présents sur ArPlay (logo, design, textes, code, statistiques) sont la propriété exclusive d'ArPlay SAS et sont protégés par le droit de la propriété intellectuelle.</p><p>Toute reproduction, distribution ou utilisation commerciale sans autorisation écrite préalable est strictement interdite.</p>",
+        },
+        {
+          label: "RESPONSABILITÉ",
+          titre: "Limitation de responsabilité",
+          contenu:
+            "<p>ArPlay s'efforce de maintenir la plateforme disponible 24h/24 mais ne peut garantir une disponibilité sans interruption. Nous ne sommes pas responsables :</p><ul><li>Des interruptions de service pour maintenance</li><li>Des pertes de données en cas de force majeure</li><li>Des contenus publiés par les utilisateurs</li><li>Des dommages indirects résultant de l'utilisation du service</li></ul>",
+        },
+      ];
+
+      // ── CURSOR ──────────────────────────────────────────────
+      const cur = document.getElementById("cursor");
+      const ring = document.getElementById("cursorRing");
+      let mx = 0,
+        my = 0,
+        rx = 0,
+        ry = 0;
+      document.addEventListener("mousemove", (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        cur.style.left = mx - 6 + "px";
+        cur.style.top = my - 6 + "px";
+      });
+      (function loop() {
+        rx += (mx - rx - 18) * 0.12;
+        ry += (my - ry - 18) * 0.12;
+        ring.style.left = rx + "px";
+        ring.style.top = ry + "px";
+        requestAnimationFrame(loop);
+      })();
+      document.querySelectorAll("a,button").forEach((el) => {
+        el.addEventListener("mouseenter", () => {
+          cur.style.transform = "scale(2)";
+          ring.style.width = "50px";
+          ring.style.height = "50px";
+        });
+        el.addEventListener("mouseleave", () => {
+          cur.style.transform = "scale(1)";
+          ring.style.width = "36px";
+          ring.style.height = "36px";
+        });
+      });
+
+      // ── RENDER ───────────────────────────────────────────────
+      function renderPage(sections, updatedAt) {
+        // Update date
+        const dateEl = document.getElementById("pageDate");
+        if (dateEl && updatedAt) {
+          dateEl.textContent =
+            "Mis à jour le " +
+            new Date(updatedAt).toLocaleDateString("fr-FR", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            });
+        }
+
+        // Build sidebar
+        const nav = document.getElementById("sidebarNav");
+        nav.innerHTML = sections
+          .map(
+            (s, i) => `
+      <li><a href="#section-${i}" onclick="setActive(this)">
+        <div class="dot"></div>${s.titre}
+      </a></li>`,
+          )
+          .join("");
+
+        // Build content
+        const area = document.getElementById("contentArea");
+        area.innerHTML = sections
+          .map(
+            (s, i) => `
+      <div class="content-section" id="content-section-${i}">
+        <span class="section-anchor" id="section-${i}"></span>
+        <div class="section-label-tag">${s.label || "§ " + (i + 1)}</div>
+        <h2 class="section-heading">${s.titre}</h2>
+        <div class="section-body">${s.contenu}</div>
+        ${i < sections.length - 1 ? '<hr class="section-divider"/>' : ""}
+      </div>`,
+          )
+          .join("");
+
+        // Activate realtime badge
+        const badge = document.getElementById("realtimeBadge");
+        badge.classList.add("live");
+      }
+
+      function setActive(el) {
+        document
+          .querySelectorAll(".sidebar-nav a")
+          .forEach((a) => a.classList.remove("active"));
+        el.classList.add("active");
+      }
+
+      // Active section on scroll
+      window.addEventListener("scroll", () => {
+        const sections = document.querySelectorAll(".content-section");
+        let current = 0;
+        sections.forEach((s, i) => {
+          if (s.getBoundingClientRect().top < 160) current = i;
+        });
+        document.querySelectorAll(".sidebar-nav a").forEach((a, i) => {
+          a.classList.toggle("active", i === current);
+        });
+      });
+
+      // ── LOAD FROM SUPABASE ───────────────────────────────────
+      async function loadContent() {
+        try {
+          const { data, error } = await sb
+            .from("pages_legales")
+            .select("sections, updated_at")
+            .eq("page_id", PAGE_ID)
+            .maybeSingle();
+
+          if (error || !data) throw new Error("no data");
+          renderPage(data.sections, data.updated_at);
+        } catch (e) {
+          // Use fallback content
+          renderPage(FALLBACK, new Date().toISOString());
+        }
+      }
+
+      // ── REALTIME SUBSCRIPTION ────────────────────────────────
+      function subscribeContent() {
+        sb.channel("legal-page-" + PAGE_ID)
+          .on(
+            "postgres_changes",
+            {
+              event: "UPDATE",
+              schema: "public",
+              table: "pages_legales",
+              filter: `page_id=eq.${PAGE_ID}`,
+            },
+            ({ new: row }) => {
+              renderPage(row.sections, row.updated_at);
+              // Flash all sections
+              document.querySelectorAll(".content-section").forEach((s) => {
+                s.classList.remove("updated-flash");
+                void s.offsetWidth;
+                s.classList.add("updated-flash");
+              });
+            },
+          )
+          .subscribe();
+      }
+
+      loadContent();
+      subscribeContent();
+    </script>
+  </body>
+</html>

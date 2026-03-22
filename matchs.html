@@ -1,0 +1,1350 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ArPlay — Matchs</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --green: #00e87a;
+        --dark: #080c0a;
+        --dark2: #0e1410;
+        --dark3: #141a17;
+        --card: #111711;
+        --border: rgba(0, 232, 122, 0.12);
+        --text: #e8f0eb;
+        --muted: #6b7d72;
+        --white: #ffffff;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--dark);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-weight: 300;
+        overflow-x: hidden;
+        cursor: none;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 1000;
+        opacity: 0.4;
+      }
+      .cursor {
+        position: fixed;
+        width: 12px;
+        height: 12px;
+        background: var(--green);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9999;
+        mix-blend-mode: screen;
+      }
+      .cursor-ring {
+        position: fixed;
+        width: 36px;
+        height: 36px;
+        border: 1px solid rgba(0, 232, 122, 0.5);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9998;
+        transition:
+          width 0.25s,
+          height 0.25s;
+      }
+      nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 900;
+        padding: 20px 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: linear-gradient(
+          to bottom,
+          rgba(8, 12, 10, 0.95),
+          transparent
+        );
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(0, 232, 122, 0.06);
+        transition: background 0.3s;
+      }
+      nav.scrolled {
+        background: rgba(8, 12, 10, 0.98);
+      }
+      .logo {
+        font-family: "Bebas Neue", cursive;
+        font-size: 32px;
+        letter-spacing: 4px;
+        color: var(--white);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .logo span {
+        color: var(--green);
+      }
+      .logo-icon {
+        width: 36px;
+        height: 36px;
+        background: var(--green);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+      .nav-links {
+        display: flex;
+        gap: 32px;
+        list-style: none;
+      }
+      .nav-links a {
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s;
+        position: relative;
+        cursor: none;
+      }
+      .nav-links a::after {
+        content: "";
+        position: absolute;
+        bottom: -4px;
+        left: 0;
+        width: 0;
+        height: 1px;
+        background: var(--green);
+        transition: width 0.3s;
+      }
+      .nav-links a:hover,
+      .nav-links a.active {
+        color: var(--green);
+      }
+      .nav-links a:hover::after,
+      .nav-links a.active::after {
+        width: 100%;
+      }
+      .nav-cta {
+        background: var(--green);
+        color: var(--dark) !important;
+        padding: 10px 24px;
+        border-radius: 2px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        transition: background 0.2s;
+        cursor: none;
+      }
+      .nav-cta:hover {
+        background: var(--white);
+      }
+
+      .page-hero {
+        min-height: 44vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 140px 48px 60px;
+        position: relative;
+        overflow: hidden;
+        border-bottom: 1px solid var(--border);
+      }
+      .hero-field {
+        position: absolute;
+        right: -60px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 45%;
+        opacity: 0.05;
+      }
+      .hero-glow {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 50% 70% at 70% 40%,
+          rgba(0, 232, 122, 0.07) 0%,
+          transparent 70%
+        );
+      }
+      .page-breadcrumb {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        position: relative;
+        z-index: 2;
+        animation: fadeUp 0.6s ease both;
+      }
+      .page-breadcrumb a {
+        color: var(--green);
+        text-decoration: none;
+        cursor: none;
+      }
+      .page-title {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(70px, 9vw, 120px);
+        line-height: 0.88;
+        letter-spacing: 2px;
+        color: var(--white);
+        position: relative;
+        z-index: 2;
+        animation: fadeUp 0.6s 0.1s ease both;
+      }
+      .page-title em {
+        color: var(--green);
+        font-style: normal;
+      }
+      .page-subtitle {
+        font-size: 17px;
+        color: var(--muted);
+        margin-top: 20px;
+        max-width: 600px;
+        line-height: 1.7;
+        position: relative;
+        z-index: 2;
+        animation: fadeUp 0.6s 0.2s ease both;
+      }
+
+      /* LIVE BANNER */
+      .live-banner {
+        background: rgba(255, 50, 50, 0.06);
+        border-bottom: 1px solid rgba(255, 80, 80, 0.15);
+        padding: 14px 48px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        animation: fadeUp 0.5s ease both;
+      }
+      .live-pulse {
+        width: 8px;
+        height: 8px;
+        background: #ff5050;
+        border-radius: 50%;
+        animation: pulseAnim 1s infinite;
+        flex-shrink: 0;
+      }
+      .live-text {
+        font-family: "Syne", sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #ff7070;
+      }
+      .live-scroll {
+        display: flex;
+        gap: 24px;
+        margin-left: auto;
+        overflow: hidden;
+      }
+      .live-item {
+        font-size: 13px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .live-item strong {
+        color: var(--text);
+      }
+      .live-score {
+        color: var(--green);
+        font-family: "Bebas Neue", cursive;
+        font-size: 16px;
+        letter-spacing: 2px;
+      }
+
+      /* FILTERS */
+      .filters-bar {
+        padding: 32px 48px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+      }
+      .filter-btn {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        padding: 8px 20px;
+        border-radius: 2px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .filter-btn:hover,
+      .filter-btn.active {
+        background: var(--green);
+        color: var(--dark);
+        border-color: var(--green);
+      }
+      .filter-sep {
+        width: 1px;
+        height: 28px;
+        background: var(--border);
+        margin: 0 4px;
+      }
+      .search-input {
+        margin-left: auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 9px 18px;
+        border-radius: 2px;
+        font-family: "DM Sans", sans-serif;
+        font-size: 14px;
+        outline: none;
+        width: 240px;
+        cursor: none;
+      }
+      .search-input::placeholder {
+        color: var(--muted);
+      }
+      .search-input:focus {
+        border-color: rgba(0, 232, 122, 0.4);
+      }
+
+      /* MATCHES */
+      .matches-section {
+        padding: 52px 48px 100px;
+      }
+      .matches-group {
+        margin-bottom: 56px;
+      }
+      .group-label {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .group-label::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+      }
+
+      .match-card-full {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 0;
+        overflow: hidden;
+        transition: all 0.3s;
+        margin-bottom: 12px;
+      }
+      .match-card-full:hover {
+        border-color: rgba(0, 232, 122, 0.25);
+        transform: translateX(4px);
+      }
+      .match-card-inner {
+        display: grid;
+        grid-template-columns: 160px 1fr auto;
+        align-items: center;
+      }
+      .match-card-left {
+        padding: 24px;
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .match-format {
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--green);
+      }
+      .match-time {
+        font-family: "Bebas Neue", cursive;
+        font-size: 26px;
+        letter-spacing: 2px;
+        color: var(--white);
+      }
+      .match-loc {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .match-center {
+        padding: 20px 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+      }
+      .team-vs {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .team-badge-sm {
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+      }
+      .team-name-sm {
+        font-family: "Syne", sans-serif;
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--white);
+      }
+      .vs-score {
+        font-family: "Bebas Neue", cursive;
+        font-size: 36px;
+        letter-spacing: 4px;
+        color: var(--white);
+        min-width: 80px;
+        text-align: center;
+      }
+      .vs-score.live-s {
+        color: var(--green);
+      }
+      .vs-sep {
+        color: var(--muted);
+        font-family: "Bebas Neue", cursive;
+        font-size: 22px;
+      }
+      .match-card-right {
+        padding: 24px;
+        border-left: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        min-width: 130px;
+      }
+      .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 100px;
+        padding: 5px 12px;
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+      }
+      .status-live {
+        background: rgba(255, 80, 80, 0.1);
+        border: 1px solid rgba(255, 80, 80, 0.3);
+        color: #ff7070;
+      }
+      .status-upcoming {
+        background: rgba(0, 232, 122, 0.08);
+        border: 1px solid rgba(0, 232, 122, 0.2);
+        color: var(--green);
+      }
+      .status-done {
+        background: rgba(107, 125, 114, 0.1);
+        border: 1px solid rgba(107, 125, 114, 0.2);
+        color: var(--muted);
+      }
+      .status-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: pulseAnim 1s infinite;
+      }
+      .match-action {
+        background: var(--green);
+        color: var(--dark);
+        padding: 8px 18px;
+        border-radius: 2px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: none;
+        white-space: nowrap;
+        transition: all 0.2s;
+      }
+      .match-action:hover {
+        background: var(--white);
+      }
+      .match-action-ghost {
+        border: 1px solid var(--border);
+        color: var(--muted);
+        padding: 8px 18px;
+        border-radius: 2px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: none;
+        transition: all 0.2s;
+      }
+      .match-action-ghost:hover {
+        border-color: var(--green);
+        color: var(--green);
+      }
+
+      /* CREATE MATCH */
+      .create-section {
+        padding: 0 48px 100px;
+      }
+      .create-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 52px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 40px;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+      }
+      .create-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse at 80% 50%,
+          rgba(0, 232, 122, 0.06) 0%,
+          transparent 60%
+        );
+      }
+      .create-card h3 {
+        font-family: "Bebas Neue", cursive;
+        font-size: 44px;
+        letter-spacing: 2px;
+        color: var(--white);
+        line-height: 1;
+        margin-bottom: 12px;
+      }
+      .create-card h3 em {
+        color: var(--green);
+        font-style: normal;
+      }
+      .create-card p {
+        font-size: 15px;
+        color: var(--muted);
+        line-height: 1.7;
+        max-width: 480px;
+      }
+      .btn-big {
+        background: var(--green);
+        color: var(--dark);
+        padding: 18px 44px;
+        border-radius: 2px;
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.25s;
+        cursor: none;
+        display: inline-block;
+      }
+      .btn-big:hover {
+        background: var(--white);
+        transform: translateY(-2px);
+        box-shadow: 0 12px 40px rgba(0, 232, 122, 0.3);
+      }
+
+      footer {
+        background: var(--dark2);
+        border-top: 1px solid var(--border);
+        padding: 60px 48px 32px;
+      }
+      .footer-top {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 48px;
+        margin-bottom: 48px;
+      }
+      .footer-logo {
+        font-family: "Bebas Neue", cursive;
+        font-size: 28px;
+        letter-spacing: 4px;
+        color: var(--white);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+        text-decoration: none;
+      }
+      .footer-logo span {
+        color: var(--green);
+      }
+      .footer-tagline {
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.7;
+        max-width: 260px;
+        margin-bottom: 24px;
+      }
+      .socials {
+        display: flex;
+        gap: 10px;
+      }
+      .social-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        transition: all 0.2s;
+        text-decoration: none;
+        cursor: none;
+      }
+      .social-btn:hover {
+        border-color: var(--green);
+        transform: translateY(-2px);
+      }
+      .footer-col h4 {
+        font-family: "Syne", sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 20px;
+      }
+      .footer-col ul {
+        list-style: none;
+      }
+      .footer-col ul li {
+        margin-bottom: 10px;
+      }
+      .footer-col ul a {
+        font-size: 14px;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s;
+        cursor: none;
+      }
+      .footer-col ul a:hover {
+        color: var(--green);
+      }
+      .footer-bottom {
+        padding-top: 28px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .footer-copy {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .footer-copy span {
+        color: var(--green);
+      }
+      .reveal {
+        opacity: 0;
+        transform: translateY(30px);
+        transition:
+          opacity 0.7s ease,
+          transform 0.7s ease;
+      }
+      .reveal.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes pulseAnim {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.5;
+          transform: scale(0.8);
+        }
+      }
+      @media (max-width: 900px) {
+        nav {
+          padding: 16px 24px;
+        }
+        .nav-links {
+          display: none;
+        }
+        .page-hero {
+          padding: 100px 24px 52px;
+        }
+        .live-banner {
+          padding: 14px 24px;
+        }
+        .filters-bar {
+          padding: 24px 24px;
+        }
+        .search-input {
+          width: 100%;
+          margin-left: 0;
+        }
+        .matches-section {
+          padding: 36px 24px 72px;
+        }
+        .match-card-inner {
+          grid-template-columns: 1fr;
+        }
+        .match-card-left {
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+        }
+        .match-card-right {
+          border-left: none;
+          border-top: 1px solid var(--border);
+          flex-direction: row;
+          justify-content: space-between;
+        }
+        .create-section {
+          padding: 0 24px 72px;
+        }
+        .create-card {
+          grid-template-columns: 1fr;
+          padding: 36px;
+        }
+        footer {
+          padding: 48px 24px 24px;
+        }
+        .footer-top {
+          grid-template-columns: 1fr 1fr;
+        }
+        .footer-bottom {
+          flex-direction: column;
+          gap: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cursor" id="cursor"></div>
+    <div class="cursor-ring" id="cursorRing"></div>
+    <nav id="navbar">
+      <a href="index.html" class="logo"
+        ><div class="logo-icon">⚽</div>
+        Ar<span>Play</span></a
+      >
+      <ul class="nav-links">
+        <li><a href="arplay.html">Acceuil</a></li>
+        <li><a href="mission.html">Mission</a></li>
+        <li><a href="histoire.html">Histoire</a></li>
+        <li><a href="matchs.html" class="active">Matchs</a></li>
+        <li><a href="classement.html">Classement</a></li>
+        <li><a href="communaute.html">Communauté</a></li>
+      </ul>
+      <a href="rejoindre.html" class="nav-cta">Rejoindre</a>
+    </nav>
+
+    <div class="page-hero">
+      <svg
+        class="hero-field"
+        viewBox="0 0 500 700"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <rect
+          x="10"
+          y="10"
+          width="480"
+          height="680"
+          stroke="#00E87A"
+          stroke-width="2"
+        />
+        <line
+          x1="10"
+          y1="350"
+          x2="490"
+          y2="350"
+          stroke="#00E87A"
+          stroke-width="1.5"
+        />
+        <circle cx="250" cy="350" r="70" stroke="#00E87A" stroke-width="1.5" />
+        <rect
+          x="170"
+          y="10"
+          width="160"
+          height="110"
+          stroke="#00E87A"
+          stroke-width="1.5"
+        />
+        <rect
+          x="170"
+          y="580"
+          width="160"
+          height="110"
+          stroke="#00E87A"
+          stroke-width="1.5"
+        />
+      </svg>
+      <div class="hero-glow"></div>
+      <div class="page-breadcrumb">
+        <a href="index.html">Accueil</a> → Matchs
+      </div>
+      <h1 class="page-title">Tous les <em>Matchs</em></h1>
+      <p class="page-subtitle">
+        Trouve un match, rejoins une équipe ou organise ta propre rencontre. Des
+        centaines de matchs t'attendent chaque semaine.
+      </p>
+    </div>
+
+    <!-- LIVE BANNER -->
+    <div class="live-banner">
+      <div class="live-pulse"></div>
+      <span class="live-text">En direct maintenant</span>
+      <div class="live-scroll">
+        <span class="live-item"
+          ><strong>Bleu FC</strong> <span class="live-score">3-2</span>
+          <strong>Red Stars</strong> · 67'</span
+        >
+        <span class="live-item"
+          ><strong>Green Wave</strong> <span class="live-score">1-1</span>
+          <strong>City Boys</strong> · 34'</span
+        >
+        <span class="live-item"
+          ><strong>Alpha FC</strong> <span class="live-score">0-0</span>
+          <strong>Omega United</strong> · 12'</span
+        >
+      </div>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filters-bar">
+      <button class="filter-btn active" onclick="setFilter(this, 'all')">
+        Tous
+      </button>
+      <button class="filter-btn" onclick="setFilter(this, 'live')">
+        🔴 Live
+      </button>
+      <button class="filter-btn" onclick="setFilter(this, 'upcoming')">
+        Prochains
+      </button>
+      <button class="filter-btn" onclick="setFilter(this, 'done')">
+        Terminés
+      </button>
+      <div class="filter-sep"></div>
+      <button class="filter-btn" onclick="setFilter(this, '5v5')">5v5</button>
+      <button class="filter-btn" onclick="setFilter(this, '7v7')">7v7</button>
+      <button class="filter-btn" onclick="setFilter(this, '11v11')">
+        11v11
+      </button>
+      <input
+        type="text"
+        class="search-input"
+        placeholder="🔍  Rechercher un match ou une équipe..."
+      />
+    </div>
+
+    <!-- MATCHES LIST -->
+    <section class="matches-section">
+      <!-- LIVE -->
+      <div class="matches-group reveal">
+        <div class="group-label">🔴 En direct (3)</div>
+
+        <div class="match-card-full">
+          <div class="match-card-inner">
+            <div class="match-card-left">
+              <div class="match-format">5v5 · Ligue Urbaine</div>
+              <div class="match-time">67'</div>
+              <div class="match-loc">📍 Stade Jean-Bouin</div>
+            </div>
+            <div class="match-center">
+              <div class="team-vs">
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(0, 150, 255, 0.15)"
+                >
+                  🔵
+                </div>
+                <div class="team-name-sm">Bleu FC</div>
+              </div>
+              <div class="vs-score live-s">
+                3 <span class="vs-sep">-</span> 2
+              </div>
+              <div class="team-vs">
+                <div class="team-name-sm">Red Stars</div>
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(255, 50, 50, 0.15)"
+                >
+                  🔴
+                </div>
+              </div>
+            </div>
+            <div class="match-card-right">
+              <span class="status-badge status-live"
+                ><span class="status-dot"></span>Live</span
+              >
+              <a href="#" class="match-action">Suivre</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="match-card-full">
+          <div class="match-card-inner">
+            <div class="match-card-left">
+              <div class="match-format">7v7 · Amical</div>
+              <div class="match-time">34'</div>
+              <div class="match-loc">📍 City Park Arena</div>
+            </div>
+            <div class="match-center">
+              <div class="team-vs">
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(0, 232, 122, 0.15)"
+                >
+                  🟢
+                </div>
+                <div class="team-name-sm">Green Wave</div>
+              </div>
+              <div class="vs-score live-s">
+                1 <span class="vs-sep">-</span> 1
+              </div>
+              <div class="team-vs">
+                <div class="team-name-sm">City Boys</div>
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(255, 184, 0, 0.15)"
+                >
+                  🟡
+                </div>
+              </div>
+            </div>
+            <div class="match-card-right">
+              <span class="status-badge status-live"
+                ><span class="status-dot"></span>Live</span
+              >
+              <a href="#" class="match-action">Suivre</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- UPCOMING -->
+      <div class="matches-group reveal">
+        <div class="group-label">📅 Prochains matchs (6)</div>
+
+        <div class="match-card-full">
+          <div class="match-card-inner">
+            <div class="match-card-left">
+              <div class="match-format">5v5 · Tournoi</div>
+              <div class="match-time">Demain 19h00</div>
+              <div class="match-loc">📍 Complexe Nord</div>
+            </div>
+            <div class="match-center">
+              <div class="team-vs">
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(150, 50, 255, 0.15)"
+                >
+                  🟣
+                </div>
+                <div class="team-name-sm">Purple FC</div>
+              </div>
+              <div
+                class="vs-score"
+                style="
+                  color: var(--muted);
+                  font-size: 22px;
+                  letter-spacing: 2px;
+                "
+              >
+                VS
+              </div>
+              <div class="team-vs">
+                <div class="team-name-sm">Gold United</div>
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(255, 184, 0, 0.15)"
+                >
+                  🟡
+                </div>
+              </div>
+            </div>
+            <div class="match-card-right">
+              <span class="status-badge status-upcoming">Bientôt</span>
+              <a href="rejoindre.html" class="match-action">Rejoindre</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="match-card-full">
+          <div class="match-card-inner">
+            <div class="match-card-left">
+              <div class="match-format">11v11 · Championnat</div>
+              <div class="match-time">Sam. 15h00</div>
+              <div class="match-loc">📍 Stade Municipal</div>
+            </div>
+            <div class="match-center">
+              <div class="team-vs">
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(0, 232, 122, 0.15)"
+                >
+                  🟢
+                </div>
+                <div class="team-name-sm">Étoile Verte</div>
+              </div>
+              <div
+                class="vs-score"
+                style="
+                  color: var(--muted);
+                  font-size: 22px;
+                  letter-spacing: 2px;
+                "
+              >
+                VS
+              </div>
+              <div class="team-vs">
+                <div class="team-name-sm">Falcons FC</div>
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(255, 120, 0, 0.15)"
+                >
+                  🟠
+                </div>
+              </div>
+            </div>
+            <div class="match-card-right">
+              <span class="status-badge status-upcoming">Bientôt</span>
+              <a href="rejoindre.html" class="match-action">Rejoindre</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="match-card-full">
+          <div class="match-card-inner">
+            <div class="match-card-left">
+              <div class="match-format">7v7 · Ligue Urbaine</div>
+              <div class="match-time">Dim. 10h30</div>
+              <div class="match-loc">📍 Terrain Lumière</div>
+            </div>
+            <div class="match-center">
+              <div class="team-vs">
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(0, 150, 200, 0.15)"
+                >
+                  🩵
+                </div>
+                <div class="team-name-sm">Sky Blue</div>
+              </div>
+              <div
+                class="vs-score"
+                style="
+                  color: var(--muted);
+                  font-size: 22px;
+                  letter-spacing: 2px;
+                "
+              >
+                VS
+              </div>
+              <div class="team-vs">
+                <div class="team-name-sm">Red Wolves</div>
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(200, 30, 30, 0.15)"
+                >
+                  🔴
+                </div>
+              </div>
+            </div>
+            <div class="match-card-right">
+              <span class="status-badge status-upcoming">Bientôt</span>
+              <a href="rejoindre.html" class="match-action">Rejoindre</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DONE -->
+      <div class="matches-group reveal">
+        <div class="group-label">✅ Résultats récents</div>
+
+        <div class="match-card-full">
+          <div class="match-card-inner">
+            <div class="match-card-left">
+              <div class="match-format">5v5 · Amical</div>
+              <div class="match-time">Hier</div>
+              <div class="match-loc">📍 Stade Jean-Bouin</div>
+            </div>
+            <div class="match-center">
+              <div class="team-vs">
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(150, 50, 255, 0.15)"
+                >
+                  🟣
+                </div>
+                <div class="team-name-sm">Purple FC</div>
+              </div>
+              <div class="vs-score">4 <span class="vs-sep">-</span> 1</div>
+              <div class="team-vs">
+                <div class="team-name-sm">Orange Boys</div>
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(255, 120, 0, 0.15)"
+                >
+                  🟠
+                </div>
+              </div>
+            </div>
+            <div class="match-card-right">
+              <span class="status-badge status-done">Terminé</span>
+              <a href="#" class="match-action-ghost">Résumé</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="match-card-full">
+          <div class="match-card-inner">
+            <div class="match-card-left">
+              <div class="match-format">11v11 · Championnat</div>
+              <div class="match-time">Lundi</div>
+              <div class="match-loc">📍 Complexe Sud</div>
+            </div>
+            <div class="match-center">
+              <div class="team-vs">
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(0, 232, 122, 0.15)"
+                >
+                  🟢
+                </div>
+                <div class="team-name-sm">Étoile Verte</div>
+              </div>
+              <div class="vs-score">2 <span class="vs-sep">-</span> 2</div>
+              <div class="team-vs">
+                <div class="team-name-sm">Alpha United</div>
+                <div
+                  class="team-badge-sm"
+                  style="background: rgba(255, 184, 0, 0.15)"
+                >
+                  🟡
+                </div>
+              </div>
+            </div>
+            <div class="match-card-right">
+              <span class="status-badge status-done">Terminé</span>
+              <a href="#" class="match-action-ghost">Résumé</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CREATE MATCH -->
+    <section class="create-section">
+      <div class="create-card reveal">
+        <div style="position: relative; z-index: 2">
+          <h3>Organise ton <em>prochain match</em></h3>
+          <p>
+            Crée un match en quelques secondes, invite tes amis et gérez tout
+            depuis ArPlay. Terrain, heure, format — tu décides.
+          </p>
+        </div>
+        <div
+          style="
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: flex-end;
+          "
+        >
+          <a href="rejoindre.html" class="btn-big">Créer un match →</a>
+          <span style="font-size: 13px; color: var(--muted)"
+            >Gratuit · 2 minutes</span
+          >
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="footer-top">
+        <div>
+          <a href="index.html" class="footer-logo"
+            ><div
+              class="logo-icon"
+              style="width: 28px; height: 28px; font-size: 14px"
+            >
+              ⚽
+            </div>
+            Ar<span>Play</span></a
+          >
+          <p class="footer-tagline">
+            La plateforme football qui connecte les joueurs du monde entier
+            depuis 2024.
+          </p>
+          <div class="socials">
+            <a href="#" class="social-btn">𝕏</a
+            ><a href="#" class="social-btn">📸</a
+            ><a href="#" class="social-btn">🎵</a
+            ><a href="#" class="social-btn">💼</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Matchs</h4>
+          <ul>
+            <li><a href="trouver-match.html">Trouver un match</a></li>
+            <li><a href="creer-tournoi.html">Créer un match</a></li>
+            <li><a href="#">Tournois</a></li>
+            <li><a href="#">Ligues</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>À propos</h4>
+          <ul>
+            <li><a href="mission.html">Mission</a></li>
+            <li><a href="histoire.html">Histoire</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Compte</h4>
+          <ul>
+            <li><a href="rejoindre.html">Créer un compte</a></li>
+            <li><a href="rejoindre.html">Se connecter</a></li>
+            <li><a href="#">Mon profil</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span class="footer-copy"
+          >© 2026 <span>ArPlay</span>. Tous droits réservés.</span
+        >
+        <div style="display: flex; gap: 24px">
+          <a
+            href="#"
+            style="font-size: 13px; color: var(--muted); text-decoration: none"
+            >Confidentialité</a
+          ><a
+            href="#"
+            style="font-size: 13px; color: var(--muted); text-decoration: none"
+            >CGU</a
+          ><a
+            href="cookies.html"
+            style="font-size: 12px; color: var(--mt); text-decoration: none"
+            >Cookie</a
+          >
+        </div>
+      </div>
+    </footer>
+    <script>
+      const cursor = document.getElementById("cursor"),
+        ring = document.getElementById("cursorRing");
+      let mx = 0,
+        my = 0,
+        rx = 0,
+        ry = 0;
+      document.addEventListener("mousemove", (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        cursor.style.left = mx - 6 + "px";
+        cursor.style.top = my - 6 + "px";
+      });
+      (function anim() {
+        rx += (mx - rx - 18) * 0.12;
+        ry += (my - ry - 18) * 0.12;
+        ring.style.left = rx + "px";
+        ring.style.top = ry + "px";
+        requestAnimationFrame(anim);
+      })();
+      document.querySelectorAll("a,button,input").forEach((el) => {
+        el.addEventListener("mouseenter", () => {
+          cursor.style.transform = "scale(2)";
+          ring.style.width = "50px";
+          ring.style.height = "50px";
+        });
+        el.addEventListener("mouseleave", () => {
+          cursor.style.transform = "scale(1)";
+          ring.style.width = "36px";
+          ring.style.height = "36px";
+        });
+      });
+      window.addEventListener("scroll", () =>
+        document
+          .getElementById("navbar")
+          .classList.toggle("scrolled", scrollY > 60),
+      );
+      const obs = new IntersectionObserver(
+        (entries) =>
+          entries.forEach(
+            (e) => e.isIntersecting && e.target.classList.add("visible"),
+          ),
+        { threshold: 0.1 },
+      );
+      document.querySelectorAll(".reveal").forEach((el) => obs.observe(el));
+      function setFilter(btn, type) {
+        document
+          .querySelectorAll(".filter-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+    </script>
+  </body>
+</html>

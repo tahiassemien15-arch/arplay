@@ -1,0 +1,1519 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ArPlay — Rejoindre</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      /* Styles identiques à votre code original */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --green: #00e87a;
+        --green-dim: #00b85f;
+        --dark: #080c0a;
+        --dark2: #0e1410;
+        --card: #111711;
+        --card2: #131a14;
+        --border: rgba(0, 232, 122, 0.12);
+        --border-hover: rgba(0, 232, 122, 0.3);
+        --text: #e8f0eb;
+        --muted: #6b7d72;
+        --white: #ffffff;
+        --error: #ff5555;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--dark);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-weight: 300;
+        min-height: 100vh;
+        overflow-x: hidden;
+        cursor: none;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .cursor {
+        position: fixed;
+        width: 10px;
+        height: 10px;
+        background: var(--green);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9999;
+        mix-blend-mode: screen;
+      }
+      .cursor-ring {
+        position: fixed;
+        width: 34px;
+        height: 34px;
+        border: 1px solid rgba(0, 232, 122, 0.45);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9998;
+        transition:
+          width 0.25s,
+          height 0.25s;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.5;
+          transform: scale(0.8);
+        }
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes toastIn {
+        from {
+          opacity: 0;
+          transform: translateX(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+      @keyframes toastOut {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0;
+          transform: translateX(20px);
+        }
+      }
+
+      /* LEFT PANEL */
+      .left-panel {
+        position: relative;
+        overflow: hidden;
+        background: var(--dark2);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 48px;
+        border-right: 1px solid var(--border);
+      }
+      .left-bg {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 70% 70% at 30% 50%,
+          rgba(0, 232, 122, 0.08) 0%,
+          transparent 70%
+        );
+        pointer-events: none;
+      }
+      .field-art {
+        position: absolute;
+        right: -40px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 280px;
+        opacity: 0.05;
+      }
+      .left-logo {
+        position: relative;
+        z-index: 2;
+        font-family: "Bebas Neue", cursive;
+        font-size: 28px;
+        letter-spacing: 4px;
+        color: var(--white);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .left-logo span {
+        color: var(--green);
+      }
+      .logo-icon {
+        width: 32px;
+        height: 32px;
+        background: var(--green);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+      }
+      .left-content {
+        position: relative;
+        z-index: 2;
+      }
+      .left-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(0, 232, 122, 0.1);
+        border: 1px solid rgba(0, 232, 122, 0.2);
+        border-radius: 100px;
+        padding: 5px 14px;
+        margin-bottom: 28px;
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--green);
+      }
+      .left-tag::before {
+        content: "";
+        width: 5px;
+        height: 5px;
+        background: var(--green);
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+      }
+      .left-title {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(40px, 4.5vw, 68px);
+        line-height: 0.93;
+        letter-spacing: 2px;
+        color: var(--white);
+        margin-bottom: 20px;
+      }
+      .left-title em {
+        color: var(--green);
+        font-style: normal;
+        display: block;
+      }
+      .left-desc {
+        font-size: 15px;
+        line-height: 1.7;
+        color: var(--muted);
+        max-width: 340px;
+        margin-bottom: 40px;
+      }
+      .left-stats {
+        display: flex;
+        gap: 32px;
+      }
+      .ls-num {
+        font-family: "Bebas Neue", cursive;
+        font-size: 34px;
+        color: var(--white);
+        letter-spacing: 2px;
+        line-height: 1;
+      }
+      .ls-num span {
+        color: var(--green);
+      }
+      .ls-label {
+        font-size: 10px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-top: 4px;
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+      }
+      .left-footer {
+        position: relative;
+        z-index: 2;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .left-footer a {
+        color: var(--green);
+        text-decoration: none;
+        cursor: none;
+      }
+
+      /* RIGHT PANEL */
+      .right-panel {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 48px 40px;
+        overflow-y: auto;
+      }
+      .auth-box {
+        width: 100%;
+        max-width: 420px;
+      }
+
+      /* TABS */
+      .auth-tabs {
+        display: flex;
+        margin-bottom: 32px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .tab-btn {
+        flex: 1;
+        padding: 11px 8px;
+        background: transparent;
+        border: none;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--muted);
+        cursor: none;
+        transition: all 0.2s;
+      }
+      .tab-btn.active {
+        background: var(--green);
+        color: var(--dark);
+      }
+      .tab-btn:not(.active):hover {
+        background: rgba(0, 232, 122, 0.06);
+        color: var(--text);
+      }
+
+      /* PANELS */
+      .form-panel {
+        display: none;
+      }
+      .form-panel.active {
+        display: block;
+        animation: fadeUp 0.3s ease;
+      }
+      .form-title {
+        font-family: "Bebas Neue", cursive;
+        font-size: 34px;
+        letter-spacing: 2px;
+        color: var(--white);
+        margin-bottom: 6px;
+      }
+      .form-sub {
+        font-size: 14px;
+        color: var(--muted);
+        margin-bottom: 24px;
+        line-height: 1.5;
+      }
+
+      /* FIELDS */
+      .field {
+        margin-bottom: 14px;
+      }
+      .field label {
+        display: block;
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 7px;
+      }
+      .field input {
+        width: 100%;
+        padding: 12px 14px;
+        background: var(--card2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-size: 14px;
+        outline: none;
+        cursor: none;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      .field input::placeholder {
+        color: var(--muted);
+      }
+      .field input:focus {
+        border-color: rgba(0, 232, 122, 0.4);
+        box-shadow: 0 0 0 3px rgba(0, 232, 122, 0.08);
+      }
+      .field-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      /* AVATAR PICKER */
+      .avatar-picker {
+        margin-bottom: 18px;
+      }
+      .avatar-picker label {
+        display: block;
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 10px;
+      }
+      .avatar-grid {
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        gap: 6px;
+      }
+      .av-opt {
+        aspect-ratio: 1;
+        border-radius: 8px;
+        background: var(--card2);
+        border: 1.5px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        cursor: none;
+        transition: all 0.15s;
+      }
+      .av-opt:hover {
+        border-color: var(--border-hover);
+        transform: scale(1.12);
+      }
+      .av-opt.selected {
+        border-color: var(--green);
+        background: rgba(0, 232, 122, 0.1);
+        box-shadow: 0 0 0 2px rgba(0, 232, 122, 0.2);
+      }
+
+      /* PWD */
+      .pwd-strength {
+        margin-top: 7px;
+        display: none;
+      }
+      .pwd-strength.show {
+        display: block;
+      }
+      .pwd-bar {
+        height: 3px;
+        border-radius: 2px;
+        background: var(--border);
+        overflow: hidden;
+        margin-bottom: 4px;
+      }
+      .pwd-fill {
+        height: 100%;
+        border-radius: 2px;
+        transition:
+          width 0.3s,
+          background 0.3s;
+        width: 0;
+      }
+      .pwd-label {
+        font-size: 11px;
+      }
+
+      /* BTNS */
+      .btn-submit {
+        width: 100%;
+        padding: 14px;
+        background: var(--green);
+        border: none;
+        border-radius: 8px;
+        cursor: none;
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--dark);
+        transition: all 0.2s;
+        margin-top: 6px;
+        position: relative;
+        overflow: hidden;
+      }
+      .btn-submit:hover:not(:disabled) {
+        background: var(--white);
+        transform: translateY(-1px);
+        box-shadow: 0 8px 24px rgba(0, 232, 122, 0.3);
+      }
+      .btn-submit:disabled {
+        opacity: 0.6;
+      }
+      .btn-submit.loading::after {
+        content: "";
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(8, 12, 10, 0.3);
+        border-top-color: var(--dark);
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+      }
+
+      .divider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 18px 0;
+      }
+      .divider-line {
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+      }
+      .divider-text {
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .btn-social {
+        width: 100%;
+        padding: 12px 16px;
+        border-radius: 8px;
+        cursor: none;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        transition: all 0.2s;
+        border: 1px solid var(--border);
+        background: var(--card2);
+        color: var(--text);
+        margin-bottom: 8px;
+      }
+      .btn-social:hover {
+        border-color: var(--border-hover);
+        background: rgba(0, 232, 122, 0.05);
+      }
+      .btn-social svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+
+      .alert {
+        padding: 11px 14px;
+        border-radius: 8px;
+        margin-bottom: 14px;
+        font-family: "Syne", sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        display: none;
+        gap: 8px;
+        align-items: flex-start;
+      }
+      .alert.show {
+        display: flex;
+        animation: fadeUp 0.3s ease;
+      }
+      .alert.success {
+        background: rgba(0, 232, 122, 0.1);
+        border: 1px solid rgba(0, 232, 122, 0.25);
+        color: var(--green);
+      }
+      .alert.error {
+        background: rgba(255, 85, 85, 0.1);
+        border: 1px solid rgba(255, 85, 85, 0.25);
+        color: var(--error);
+      }
+      .alert.info {
+        background: rgba(0, 150, 255, 0.1);
+        border: 1px solid rgba(0, 150, 255, 0.25);
+        color: #60b0ff;
+      }
+
+      .form-link {
+        margin-top: 18px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .form-link a {
+        color: var(--green);
+        text-decoration: none;
+        font-weight: 500;
+        cursor: none;
+      }
+
+      /* MAGIC SENT */
+      .magic-sent {
+        display: none;
+        text-align: center;
+        padding: 28px 0;
+      }
+      .magic-sent.show {
+        display: block;
+        animation: fadeUp 0.4s ease;
+      }
+      .magic-icon {
+        font-size: 52px;
+        margin-bottom: 16px;
+      }
+      .magic-title {
+        font-family: "Bebas Neue", cursive;
+        font-size: 28px;
+        letter-spacing: 2px;
+        color: var(--white);
+        margin-bottom: 10px;
+      }
+      .magic-text {
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      /* LOGGED IN */
+      .logged-in-state {
+        display: none;
+        text-align: center;
+        padding: 32px 16px;
+      }
+      .logged-in-state.show {
+        display: block;
+        animation: fadeUp 0.4s ease;
+      }
+      .li-avatar {
+        width: 88px;
+        height: 88px;
+        border-radius: 50%;
+        margin: 0 auto 18px;
+        border: 2px solid var(--green);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 40px;
+        background: rgba(0, 232, 122, 0.1);
+        overflow: hidden;
+        box-shadow: 0 0 24px rgba(0, 232, 122, 0.2);
+      }
+      .li-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+      }
+      .li-initials {
+        font-family: "Bebas Neue", cursive;
+        font-size: 30px;
+        letter-spacing: 2px;
+        color: var(--green);
+      }
+      .li-name {
+        font-family: "Bebas Neue", cursive;
+        font-size: 30px;
+        letter-spacing: 2px;
+        color: var(--white);
+        margin-bottom: 6px;
+      }
+      .li-email {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 28px;
+      }
+      .li-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(0, 232, 122, 0.1);
+        border: 1px solid rgba(0, 232, 122, 0.2);
+        border-radius: 100px;
+        padding: 4px 12px;
+        margin-bottom: 24px;
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--green);
+      }
+      .li-tag::before {
+        content: "";
+        width: 5px;
+        height: 5px;
+        background: var(--green);
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+      }
+      .btn-go {
+        display: block;
+        padding: 14px;
+        background: var(--green);
+        border-radius: 8px;
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--dark);
+        text-decoration: none;
+        cursor: none;
+        transition: all 0.2s;
+        margin-bottom: 10px;
+      }
+      .btn-go:hover {
+        background: var(--white);
+      }
+      .btn-logout {
+        padding: 12px;
+        width: 100%;
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        cursor: none;
+        transition: all 0.2s;
+      }
+      .btn-logout:hover {
+        border-color: var(--error);
+        color: var(--error);
+      }
+
+      /* TOAST */
+      .toast-container {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .toast {
+        background: var(--card);
+        border: 1px solid var(--green);
+        border-radius: 10px;
+        padding: 12px 16px;
+        font-family: "Syne", sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        animation: toastIn 0.3s ease;
+        max-width: 300px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      }
+      .toast.out {
+        animation: toastOut 0.3s ease forwards;
+      }
+
+      @media (max-width: 800px) {
+        body {
+          grid-template-columns: 1fr;
+        }
+        .left-panel {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cursor" id="cursor"></div>
+    <div class="cursor-ring" id="cursorRing"></div>
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+      <div class="left-bg"></div>
+      <svg class="field-art" viewBox="0 0 400 500" fill="none">
+        <rect
+          x="10"
+          y="10"
+          width="380"
+          height="480"
+          stroke="#00E87A"
+          stroke-width="2"
+        />
+        <line
+          x1="10"
+          y1="250"
+          x2="390"
+          y2="250"
+          stroke="#00E87A"
+          stroke-width="1.5"
+        />
+        <circle cx="200" cy="250" r="60" stroke="#00E87A" stroke-width="1.5" />
+        <rect
+          x="130"
+          y="10"
+          width="140"
+          height="80"
+          stroke="#00E87A"
+          stroke-width="1.5"
+        />
+        <rect
+          x="130"
+          y="410"
+          width="140"
+          height="80"
+          stroke="#00E87A"
+          stroke-width="1.5"
+        />
+        <circle cx="200" cy="250" r="3" fill="#00E87A" />
+      </svg>
+      <a href="arplay.html" class="left-logo"
+        ><div class="logo-icon">⚽</div>
+        Ar<span>Play</span></a
+      >
+      <div class="left-content">
+        <div class="left-tag">Communauté Football 2026</div>
+        <h1 class="left-title">Ta place dans<em>la communauté</em></h1>
+        <p class="left-desc">
+          Rejoins des milliers de joueurs. Organise tes matchs, suis tes stats,
+          connecte-toi avec des passionnés du monde entier.
+        </p>
+        <div class="left-stats">
+          <div>
+            <div class="ls-num" id="ls-joueurs">—</div>
+            <div class="ls-label">Joueurs actifs</div>
+          </div>
+          <div>
+            <div class="ls-num" id="ls-matchs">—</div>
+            <div class="ls-label">Matchs joués</div>
+          </div>
+        </div>
+      </div>
+      <div class="left-footer">
+        © 2026 <a href="arplay.html">ArPlay</a> · <a href="#">CGU</a> ·
+        <a href="#">Confidentialité</a>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+      <div class="auth-box">
+        <div class="logged-in-state" id="loggedInState">
+          <div class="li-avatar" id="liAvatar"></div>
+          <div class="li-tag">Connecté</div>
+          <div class="li-name" id="liName">Joueur</div>
+          <div class="li-email" id="liEmail"></div>
+          <a href="arplay.html" class="btn-go">Accéder à ArPlay →</a>
+          <button class="btn-logout" onclick="signOut()">Se déconnecter</button>
+        </div>
+
+        <div id="authForms">
+          <div class="auth-tabs">
+            <button class="tab-btn active" onclick="switchTab('signup')">
+              Inscription
+            </button>
+            <button class="tab-btn" onclick="switchTab('login')">
+              Connexion
+            </button>
+            <button class="tab-btn" onclick="switchTab('magic')">
+              Magic Link
+            </button>
+          </div>
+          <div class="alert" id="globalAlert"></div>
+
+          <!-- SIGN UP -->
+          <div class="form-panel active" id="panel-signup">
+            <div class="form-title">Créer un compte</div>
+            <div class="form-sub">Gratuit · Sans carte · En 1 minute</div>
+            <div class="avatar-picker">
+              <label>Choisis ton emoji ⚽</label>
+              <div class="avatar-grid" id="avatarGrid"></div>
+              <input type="hidden" id="selectedEmoji" value="⚽" />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>Prénom</label
+                ><input
+                  type="text"
+                  id="su-fn"
+                  placeholder="Kylian"
+                  autocomplete="given-name"
+                />
+              </div>
+              <div class="field">
+                <label>Nom</label
+                ><input
+                  type="text"
+                  id="su-ln"
+                  placeholder="Dupont"
+                  autocomplete="family-name"
+                />
+              </div>
+            </div>
+            <div class="field">
+              <label>Email</label
+              ><input
+                type="email"
+                id="su-email"
+                placeholder="ton@email.com"
+                autocomplete="email"
+              />
+            </div>
+            <div class="field">
+              <label>Mot de passe</label>
+              <input
+                type="password"
+                id="su-pwd"
+                placeholder="••••••••"
+                autocomplete="new-password"
+                oninput="checkPwd(this.value)"
+              />
+              <div class="pwd-strength" id="pwdStrength">
+                <div class="pwd-bar">
+                  <div class="pwd-fill" id="pwdFill"></div>
+                </div>
+                <div class="pwd-label" id="pwdLabel"></div>
+              </div>
+            </div>
+            <button class="btn-submit" id="btn-signup" onclick="signUp()">
+              Créer mon compte →
+            </button>
+            <div class="divider">
+              <div class="divider-line"></div>
+              <div class="divider-text">ou</div>
+              <div class="divider-line"></div>
+            </div>
+            <button class="btn-social" onclick="signInGoogle()">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                  fill="#4285F4"
+                />
+                <path
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                  fill="#34A853"
+                />
+                <path
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                  fill="#FBBC05"
+                />
+                <path
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                  fill="#EA4335"
+                />
+              </svg>
+              Continuer avec Google
+            </button>
+            <div class="form-link">
+              Déjà un compte ?
+              <a href="#" onclick="switchTab('login')">Se connecter</a>
+            </div>
+          </div>
+
+          <!-- LOG IN -->
+          <div class="form-panel" id="panel-login">
+            <div class="form-title">Bon retour !</div>
+            <div class="form-sub">Content de te revoir sur ArPlay.</div>
+            <div class="field">
+              <label>Email</label
+              ><input
+                type="email"
+                id="li-email"
+                placeholder="ton@email.com"
+                autocomplete="email"
+              />
+            </div>
+            <div class="field">
+              <label>Mot de passe</label
+              ><input
+                type="password"
+                id="li-pwd"
+                placeholder="••••••••"
+                autocomplete="current-password"
+                onkeydown="if (event.key === 'Enter') signIn();"
+              />
+            </div>
+            <button class="btn-submit" id="btn-login" onclick="signIn()">
+              Se connecter →
+            </button>
+            <div class="divider">
+              <div class="divider-line"></div>
+              <div class="divider-text">ou</div>
+              <div class="divider-line"></div>
+            </div>
+            <button class="btn-social" onclick="signInGoogle()">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                  fill="#4285F4"
+                />
+                <path
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                  fill="#34A853"
+                />
+                <path
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                  fill="#FBBC05"
+                />
+                <path
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                  fill="#EA4335"
+                />
+              </svg>
+              Continuer avec Google
+            </button>
+            <div class="form-link">
+              <a href="#" onclick="switchTab('magic')">Mot de passe oublié ?</a>
+              · <a href="#" onclick="switchTab('signup')">Créer un compte</a>
+            </div>
+          </div>
+
+          <!-- MAGIC LINK -->
+          <div class="form-panel" id="panel-magic">
+            <div id="magicForm">
+              <div class="form-title">Magic Link ✨</div>
+              <div class="form-sub">
+                Reçois un lien de connexion instantané — sans mot de passe.
+              </div>
+              <div class="field">
+                <label>Email</label
+                ><input
+                  type="email"
+                  id="mg-email"
+                  placeholder="ton@email.com"
+                  autocomplete="email"
+                  onkeydown="if (event.key === 'Enter') sendMagicLink();"
+                />
+              </div>
+              <button
+                class="btn-submit"
+                id="btn-magic"
+                onclick="sendMagicLink()"
+              >
+                Envoyer le lien magique ✨
+              </button>
+              <div class="form-link">
+                <a href="#" onclick="switchTab('login')">← Retour</a>
+              </div>
+            </div>
+            <div class="magic-sent" id="magicSent">
+              <div class="magic-icon">✉️</div>
+              <div class="magic-title">Email envoyé !</div>
+              <p class="magic-text">
+                Vérifie ta boîte mail et clique sur le lien pour accéder à
+                ArPlay.<br /><br /><strong
+                  style="color: var(--green)"
+                  id="mgEmailDisplay"
+                ></strong>
+              </p>
+              <div style="margin-top: 20px">
+                <button
+                  class="btn-submit"
+                  style="
+                    background: transparent;
+                    border: 1px solid var(--border);
+                    color: var(--text);
+                  "
+                  onclick="resetMagic()"
+                >
+                  Renvoyer un lien
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ══════════════════════════════════════════
+      // SUPABASE — Configuration avec gestion d'URL locale
+      // ══════════════════════════════════════════
+      const { createClient } = supabase;
+
+      // Récupérer l'URL de base dynamiquement (pour fonctionner en local et en production)
+      const getBaseUrl = () => {
+        const { protocol, hostname, port } = window.location;
+        // Si on est en localhost, utiliser l'URL exacte
+        if (hostname === "localhost" || hostname === "127.0.0.1") {
+          return `${protocol}//${hostname}${port ? ":" + port : ""}`;
+        }
+        // Sinon, utiliser l'URL du site
+        return window.location.origin;
+      };
+
+      const REDIRECT_URL = `${getBaseUrl()}/arplay.html`;
+
+      console.log("URL de redirection:", REDIRECT_URL);
+
+      const sb = createClient(
+        "https://qwenoqeprbibwqfcaciu.supabase.co",
+        "sb_publishable_R8-i0r9wjxidY8_dlPrIrw_8QWpKH5c",
+        {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+          },
+        },
+      );
+
+      // ══ EMOJIS ══
+      const EMOJIS = [
+        "⚽",
+        "🏆",
+        "⚡",
+        "🔥",
+        "🎯",
+        "👟",
+        "🥅",
+        "🏃",
+        "🌍",
+        "🤝",
+        "🛡️",
+        "💪",
+        "🎮",
+        "🦁",
+        "🐺",
+        "🦅",
+        "🌟",
+        "💫",
+      ];
+      let selectedEmoji = "⚽";
+
+      function buildAvatarGrid() {
+        document.getElementById("avatarGrid").innerHTML = EMOJIS.map(
+          (e) =>
+            `<div class="av-opt${e === selectedEmoji ? " selected" : ""}" onclick="pickEmoji('${e}')">${e}</div>`,
+        ).join("");
+      }
+      function pickEmoji(e) {
+        selectedEmoji = e;
+        document.getElementById("selectedEmoji").value = e;
+        document
+          .querySelectorAll(".av-opt")
+          .forEach((el) =>
+            el.classList.toggle("selected", el.textContent === e),
+          );
+      }
+      buildAvatarGrid();
+
+      // ══ TABS ══
+      function switchTab(tab) {
+        document
+          .querySelectorAll(".tab-btn")
+          .forEach((b, i) =>
+            b.classList.toggle(
+              "active",
+              ["signup", "login", "magic"][i] === tab,
+            ),
+          );
+        document
+          .querySelectorAll(".form-panel")
+          .forEach((p) => p.classList.remove("active"));
+        document.getElementById(`panel-${tab}`)?.classList.add("active");
+        hideAlert();
+      }
+
+      function showAlert(msg, type = "error") {
+        const el = document.getElementById("globalAlert");
+        el.textContent = msg;
+        el.className = `alert ${type} show`;
+      }
+      function hideAlert() {
+        document.getElementById("globalAlert").className = "alert";
+      }
+
+      function showToast(icon, msg, dur = 4000) {
+        const c = document.getElementById("toastContainer");
+        const t = document.createElement("div");
+        t.className = "toast";
+        t.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+        c.appendChild(t);
+        setTimeout(() => {
+          t.classList.add("out");
+          setTimeout(() => t.remove(), 300);
+        }, dur);
+      }
+
+      // ══ PASSWORD STRENGTH ══
+      function checkPwd(v) {
+        const el = document.getElementById("pwdStrength"),
+          fill = document.getElementById("pwdFill"),
+          lbl = document.getElementById("pwdLabel");
+        if (!v) {
+          el.classList.remove("show");
+          return;
+        }
+        el.classList.add("show");
+        let s = 0;
+        if (v.length >= 8) s++;
+        if (/[A-Z]/.test(v)) s++;
+        if (/[0-9]/.test(v)) s++;
+        if (/[^A-Za-z0-9]/.test(v)) s++;
+        const L = [
+          { p: "25%", c: "#ff5555", t: "Trop faible" },
+          { p: "50%", c: "#ffb800", t: "Moyen" },
+          { p: "75%", c: "#60b0ff", t: "Bon" },
+          { p: "100%", c: "#00e87a", t: "Excellent ✓" },
+        ];
+        const l = L[s - 1] || L[0];
+        fill.style.width = l.p;
+        fill.style.background = l.c;
+        lbl.textContent = l.t;
+        lbl.style.color = l.c;
+      }
+
+      function setLoading(id, on) {
+        const b = document.getElementById(id);
+        b.disabled = on;
+        b.classList.toggle("loading", on);
+      }
+
+      // ══ SAVE PROFILE ══
+      async function saveProfile(user, data) {
+        try {
+          await sb.from("profiles").upsert(
+            {
+              id: user.id,
+              full_name: data.fullName || "",
+              initials: data.initials || "",
+              emoji: data.emoji || "⚽",
+              email: user.email || "",
+              avatar_url:
+                user.user_metadata?.avatar_url ||
+                user.user_metadata?.picture ||
+                null,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "id" },
+          );
+        } catch (e) {
+          console.warn("profile:", e.message);
+        }
+      }
+
+      // ══ SIGN UP ══
+      async function signUp() {
+        const fn = document.getElementById("su-fn").value.trim();
+        const ln = document.getElementById("su-ln").value.trim();
+        const email = document.getElementById("su-email").value.trim();
+        const pwd = document.getElementById("su-pwd").value;
+        const emoji = document.getElementById("selectedEmoji").value;
+
+        if (!fn || !ln) {
+          showAlert("Saisis ton prénom et ton nom.");
+          return;
+        }
+        if (!email) {
+          showAlert("Saisis ton adresse email.");
+          return;
+        }
+        if (pwd.length < 6) {
+          showAlert("Le mot de passe doit faire au moins 6 caractères.");
+          return;
+        }
+
+        setLoading("btn-signup", true);
+        hideAlert();
+
+        const fullName = `${fn} ${ln}`;
+        const initials = (fn[0] + ln[0]).toUpperCase();
+
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password: pwd,
+          options: {
+            data: {
+              full_name: fullName,
+              first_name: fn,
+              last_name: ln,
+              initials,
+              emoji,
+              avatar_url: null,
+            },
+            emailRedirectTo: REDIRECT_URL,
+          },
+        });
+
+        setLoading("btn-signup", false);
+        if (error) {
+          showAlert(xlate(error.message));
+          return;
+        }
+
+        if (data.session) {
+          await saveProfile(data.user, { fullName, initials, emoji });
+          showToast("🎉", `Bienvenue ${fn} ! Redirection vers l'accueil...`);
+          setTimeout(() => (window.location.href = "arplay.html"), 1200);
+        } else {
+          showAlert(
+            `Email de confirmation envoyé à ${email}. Vérifie ta boîte mail !`,
+            "success",
+          );
+        }
+      }
+
+      // ══ SIGN IN (Email/Password) ══
+      async function signIn() {
+        const email = document.getElementById("li-email").value.trim();
+        const pwd = document.getElementById("li-pwd").value;
+        if (!email || !pwd) {
+          showAlert("Saisis ton email et ton mot de passe.");
+          return;
+        }
+
+        setLoading("btn-login", true);
+        hideAlert();
+        const { data, error } = await sb.auth.signInWithPassword({
+          email,
+          password: pwd,
+        });
+        setLoading("btn-login", false);
+
+        if (error) {
+          showAlert(xlate(error.message));
+          return;
+        }
+        const name =
+          data.user.user_metadata?.first_name ||
+          data.user.user_metadata?.full_name ||
+          "joueur";
+        showToast("⚽", `Bon retour ${name} ! Redirection vers l'accueil...`);
+        setTimeout(() => (window.location.href = "arplay.html"), 1000);
+      }
+
+      // ══ GOOGLE OAUTH ══
+      async function signInGoogle() {
+        try {
+          showToast("🔄", "Redirection vers Google...");
+          const { error } = await sb.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+              redirectTo: REDIRECT_URL,
+              queryParams: { access_type: "offline", prompt: "select_account" },
+            },
+          });
+          if (error) {
+            console.error("Erreur Google:", error);
+            showAlert(xlate(error.message));
+          }
+        } catch (err) {
+          console.error("Exception:", err);
+          showAlert(
+            "Erreur de connexion avec Google. Vérifiez votre connexion internet.",
+          );
+        }
+      }
+
+      // ══ MAGIC LINK ══
+      async function sendMagicLink() {
+        const email = document.getElementById("mg-email").value.trim();
+        if (!email) {
+          showAlert("Saisis ton adresse email.");
+          return;
+        }
+
+        setLoading("btn-magic", true);
+        hideAlert();
+        const { error } = await sb.auth.signInWithOtp({
+          email,
+          options: { emailRedirectTo: REDIRECT_URL },
+        });
+        setLoading("btn-magic", false);
+
+        if (error) {
+          showAlert(xlate(error.message));
+          return;
+        }
+        document.getElementById("magicForm").style.display = "none";
+        document.getElementById("mgEmailDisplay").textContent = email;
+        document.getElementById("magicSent").classList.add("show");
+        showToast("📧", `Email envoyé à ${email} !`, 5000);
+      }
+
+      function resetMagic() {
+        document.getElementById("magicSent").classList.remove("show");
+        document.getElementById("magicForm").style.display = "block";
+      }
+
+      // ══ SIGN OUT ══
+      async function signOut() {
+        await sb.auth.signOut();
+        showToast("👋", "Déconnecté avec succès !");
+        document.getElementById("loggedInState").classList.remove("show");
+        document.getElementById("authForms").style.display = "block";
+        setTimeout(() => window.location.reload(), 500);
+      }
+
+      // ══ RENDER AVATAR ══
+      function renderAvatar(user) {
+        const meta = user.user_metadata || {};
+        const avatarEl = document.getElementById("liAvatar");
+        const photoUrl = meta.avatar_url || meta.picture || null;
+        const emoji = meta.emoji || null;
+        const initials =
+          meta.initials ||
+          (meta.full_name || meta.name || "")
+            .split(" ")
+            .filter(Boolean)
+            .map((w) => w[0])
+            .join("")
+            .toUpperCase()
+            .slice(0, 2) ||
+          (user.email || "?")[0].toUpperCase();
+
+        avatarEl.innerHTML = "";
+        if (photoUrl) {
+          const img = document.createElement("img");
+          img.src = photoUrl;
+          img.alt = meta.full_name || "avatar";
+          img.onerror = () => {
+            avatarEl.innerHTML = `<span class="li-initials">${initials}</span>`;
+          };
+          avatarEl.appendChild(img);
+        } else if (emoji && emoji !== "👤") {
+          avatarEl.style.fontSize = "40px";
+          avatarEl.textContent = emoji;
+        } else {
+          avatarEl.innerHTML = `<span class="li-initials">${initials}</span>`;
+        }
+      }
+
+      function showLoggedIn(user) {
+        document.getElementById("authForms").style.display = "none";
+        document.getElementById("loggedInState").classList.add("show");
+        const meta = user.user_metadata || {};
+        const name =
+          meta.full_name || meta.name || user.email?.split("@")[0] || "Joueur";
+        document.getElementById("liName").textContent = name;
+        document.getElementById("liEmail").textContent = user.email || "";
+        renderAvatar(user);
+      }
+
+      function xlate(msg) {
+        const m = {
+          "Invalid login credentials": "Email ou mot de passe incorrect.",
+          "Email not confirmed": "Confirme ton email avant de te connecter.",
+          "User already registered": "Un compte existe déjà avec cet email.",
+          "Password should be at least 6 characters":
+            "Mot de passe trop court (6 caractères min).",
+          "Unable to validate email address: invalid format":
+            "Format d'email invalide.",
+          "Email rate limit exceeded":
+            "Trop de tentatives. Réessaie dans quelques minutes.",
+        };
+        for (const [k, v] of Object.entries(m)) if (msg?.includes(k)) return v;
+        return msg || "Une erreur est survenue.";
+      }
+
+      // ══ AUTH STATE ══
+      sb.auth.onAuthStateChange(async (event, session) => {
+        console.log("Auth event:", event, session?.user?.email);
+        if (session?.user) {
+          showLoggedIn(session.user);
+          if (event === "SIGNED_IN") {
+            const meta = session.user.user_metadata || {};
+            if (!meta.emoji) {
+              const fullName = meta.full_name || meta.name || "";
+              const initials = fullName
+                .split(" ")
+                .filter(Boolean)
+                .map((w) => w[0])
+                .join("")
+                .toUpperCase()
+                .slice(0, 2);
+              await saveProfile(session.user, {
+                fullName,
+                initials,
+                emoji: "⚽",
+              });
+            }
+            // Ne pas rediriger automatiquement ici pour éviter les boucles
+          }
+        } else {
+          document.getElementById("loggedInState").classList.remove("show");
+          document.getElementById("authForms").style.display = "block";
+        }
+      });
+
+      // Vérifier si l'utilisateur est déjà connecté au chargement
+      sb.auth.getSession().then(({ data: { session } }) => {
+        if (session?.user) {
+          showLoggedIn(session.user);
+        }
+      });
+
+      // ══ LEFT PANEL STATS ══
+      async function loadStats() {
+        try {
+          const { count: j } = await sb
+            .from("visiteurs")
+            .select("session_id", { count: "exact", head: true });
+          const { data } = await sb
+            .from("stats_plateforme")
+            .select("valeur")
+            .eq("cle", "matchs_joues")
+            .maybeSingle();
+          const jEl = document.getElementById("ls-joueurs"),
+            mEl = document.getElementById("ls-matchs");
+          if (jEl) jEl.innerHTML = `${j || 0}<span>+</span>`;
+          if (mEl) mEl.innerHTML = `${data?.valeur || 0}<span>+</span>`;
+        } catch (e) {}
+      }
+      loadStats();
+
+      // ══ CURSOR ══
+      const cur = document.getElementById("cursor"),
+        ring = document.getElementById("cursorRing");
+      let mx = 0,
+        my = 0,
+        rx = 0,
+        ry = 0;
+      document.addEventListener("mousemove", (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        cur.style.left = mx - 5 + "px";
+        cur.style.top = my - 5 + "px";
+      });
+      (function loop() {
+        rx += (mx - rx - 17) * 0.12;
+        ry += (my - ry - 17) * 0.12;
+        ring.style.left = rx + "px";
+        ring.style.top = ry + "px";
+        requestAnimationFrame(loop);
+      })();
+      document.querySelectorAll("a,button").forEach((el) => {
+        el.addEventListener("mouseenter", () => {
+          cur.style.transform = "scale(2)";
+          ring.style.width = "46px";
+          ring.style.height = "46px";
+        });
+        el.addEventListener("mouseleave", () => {
+          cur.style.transform = "scale(1)";
+          ring.style.width = "34px";
+          ring.style.height = "34px";
+        });
+      });
+    </script>
+  </body>
+</html>

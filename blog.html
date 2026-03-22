@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>ArPlay — Blog</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --g: #00e87a;
+        --dk: #080c0a;
+        --dk2: #0e1410;
+        --cd: #111711;
+        --b: rgba(0, 232, 122, 0.12);
+        --tx: #e8f0eb;
+        --mt: #6b7d72;
+        --w: #fff;
+      }
+      body {
+        background: var(--dk);
+        color: var(--tx);
+        font-family: "DM Sans", sans-serif;
+        font-weight: 300;
+        overflow-x: hidden;
+        cursor: none;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 900;
+        opacity: 0.5;
+      }
+      .cur {
+        position: fixed;
+        width: 12px;
+        height: 12px;
+        background: var(--g);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9999;
+        mix-blend-mode: screen;
+      }
+      .crg {
+        position: fixed;
+        width: 36px;
+        height: 36px;
+        border: 1px solid rgba(0, 232, 122, 0.5);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9998;
+        transition:
+          width 0.2s,
+          height 0.2s;
+      }
+      nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 800;
+        padding: 18px 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(8, 12, 10, 0.9);
+        backdrop-filter: blur(14px);
+        border-bottom: 1px solid var(--b);
+        transition: background 0.3s;
+      }
+      nav.sc {
+        background: rgba(8, 12, 10, 0.98);
+      }
+      .logo {
+        font-family: "Bebas Neue", cursive;
+        font-size: 30px;
+        letter-spacing: 4px;
+        color: var(--w);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .logo span {
+        color: var(--g);
+      }
+      .li {
+        width: 34px;
+        height: 34px;
+        background: var(--g);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+      }
+      .nl {
+        display: flex;
+        gap: 28px;
+        list-style: none;
+      }
+      .nl a {
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+        font-size: 12px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--mt);
+        text-decoration: none;
+        transition: color 0.2s;
+        position: relative;
+        cursor: none;
+      }
+      .nl a::after {
+        content: "";
+        position: absolute;
+        bottom: -4px;
+        left: 0;
+        width: 0;
+        height: 1px;
+        background: var(--g);
+        transition: width 0.3s;
+      }
+      .nl a:hover,
+      .nl a.ac {
+        color: var(--g);
+      }
+      .nl a:hover::after,
+      .nl a.ac::after {
+        width: 100%;
+      }
+      .ncta {
+        background: var(--g);
+        color: var(--dk) !important;
+        padding: 9px 22px;
+        border-radius: 2px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        cursor: none;
+      }
+      .ncta:hover {
+        background: var(--w);
+      }
+      .hero {
+        padding: 130px 48px 56px;
+        position: relative;
+        overflow: hidden;
+        border-bottom: 1px solid var(--b);
+      }
+      .hbg {
+        position: absolute;
+        inset: 0;
+      }
+      .bc {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--mt);
+        margin-bottom: 14px;
+        position: relative;
+        z-index: 2;
+        display: flex;
+        gap: 8px;
+      }
+      .bc a {
+        color: var(--g);
+        text-decoration: none;
+        cursor: none;
+      }
+      .pt {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(60px, 8vw, 108px);
+        line-height: 0.88;
+        letter-spacing: 2px;
+        color: var(--w);
+        position: relative;
+        z-index: 2;
+        animation: fu 0.6s ease both;
+      }
+      .pt em {
+        color: var(--g);
+        font-style: normal;
+        display: block;
+      }
+      .ps {
+        font-size: 16px;
+        color: var(--mt);
+        margin-top: 16px;
+        max-width: 560px;
+        line-height: 1.7;
+        position: relative;
+        z-index: 2;
+        animation: fu 0.6s 0.1s ease both;
+      }
+      section {
+        padding: 80px 48px;
+      }
+      .sl {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: var(--g);
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .sl::before {
+        content: "";
+        display: block;
+        width: 28px;
+        height: 1px;
+        background: var(--g);
+      }
+      .st {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(38px, 4vw, 58px);
+        line-height: 1;
+        letter-spacing: 2px;
+        color: var(--w);
+        margin-bottom: 14px;
+      }
+      .st em {
+        color: var(--g);
+        font-style: normal;
+      }
+      .sd {
+        font-size: 15px;
+        color: var(--mt);
+        line-height: 1.75;
+        max-width: 560px;
+        margin-bottom: 24px;
+      }
+      .card {
+        background: var(--cd);
+        border: 1px solid var(--b);
+        border-radius: 10px;
+        padding: 28px;
+        transition: all 0.3s;
+      }
+      .card:hover {
+        border-color: rgba(0, 232, 122, 0.28);
+        transform: translateY(-4px);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .grid3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+      .grid4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+      }
+      .bp {
+        background: var(--g);
+        color: var(--dk);
+        padding: 12px 28px;
+        border-radius: 2px;
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        transition: all 0.25s;
+        display: inline-block;
+        cursor: none;
+        border: none;
+      }
+      .bp:hover {
+        background: var(--w);
+        transform: translateY(-2px);
+      }
+      .bg2 {
+        color: var(--tx);
+        padding: 12px 22px;
+        border-radius: 2px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        text-decoration: none;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: all 0.25s;
+        display: inline-block;
+        cursor: none;
+      }
+      .bg2:hover {
+        border-color: var(--g);
+        color: var(--g);
+      }
+      .tag {
+        display: inline-flex;
+        background: rgba(0, 232, 122, 0.08);
+        border: 1px solid rgba(0, 232, 122, 0.18);
+        border-radius: 100px;
+        padding: 3px 12px;
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--g);
+      }
+      .reveal {
+        opacity: 0;
+        transform: translateY(26px);
+        transition:
+          opacity 0.7s ease,
+          transform 0.7s ease;
+      }
+      .reveal.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      footer {
+        background: var(--dk2);
+        border-top: 1px solid var(--b);
+        padding: 52px 48px 28px;
+      }
+      .ft {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 40px;
+        margin-bottom: 40px;
+      }
+      .fl {
+        font-family: "Bebas Neue", cursive;
+        font-size: 26px;
+        letter-spacing: 4px;
+        color: var(--w);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 14px;
+        text-decoration: none;
+      }
+      .fl span {
+        color: var(--g);
+      }
+      .ftg {
+        font-size: 13px;
+        color: var(--mt);
+        line-height: 1.7;
+        max-width: 240px;
+        margin-bottom: 20px;
+      }
+      .soc {
+        display: flex;
+        gap: 8px;
+      }
+      .fsb {
+        width: 34px;
+        height: 34px;
+        border-radius: 5px;
+        border: 1px solid var(--b);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        text-decoration: none;
+        transition: all 0.2s;
+        cursor: none;
+      }
+      .fsb:hover {
+        border-color: var(--g);
+      }
+      .fc h4 {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--mt);
+        margin-bottom: 16px;
+      }
+      .fc ul {
+        list-style: none;
+      }
+      .fc ul li {
+        margin-bottom: 8px;
+      }
+      .fc ul a {
+        font-size: 13px;
+        color: var(--mt);
+        text-decoration: none;
+        transition: color 0.2s;
+        cursor: none;
+      }
+      .fc ul a:hover {
+        color: var(--g);
+      }
+      .fb {
+        padding-top: 22px;
+        border-top: 1px solid var(--b);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .fcp {
+        font-size: 12px;
+        color: var(--mt);
+      }
+      .fcp span {
+        color: var(--g);
+      }
+      @keyframes fu {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @media (max-width: 860px) {
+        nav {
+          padding: 14px 20px;
+        }
+        .nl {
+          display: none;
+        }
+        .hero {
+          padding: 90px 20px 44px;
+        }
+        section {
+          padding: 60px 20px;
+        }
+        .grid2,
+        .grid3,
+        .grid4 {
+          grid-template-columns: 1fr;
+        }
+        footer {
+          padding: 40px 20px 20px;
+        }
+        .ft {
+          grid-template-columns: 1fr 1fr;
+        }
+        .fb {
+          flex-direction: column;
+          gap: 10px;
+        }
+      }
+
+      .blog-grid-hero {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 20px;
+        margin-bottom: 20px;
+      }
+      .blog-card {
+        background: var(--cd);
+        border: 1px solid var(--b);
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.3s;
+      }
+      .blog-card:hover {
+        border-color: rgba(0, 232, 122, 0.25);
+        transform: translateY(-3px);
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
+      }
+      .bc-img {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 48px;
+        position: relative;
+      }
+      .bc-img-large {
+        height: 220px;
+        background: linear-gradient(
+          135deg,
+          rgba(0, 232, 122, 0.08),
+          rgba(0, 232, 122, 0.02)
+        );
+      }
+      .bc-img-small {
+        height: 150px;
+        background: linear-gradient(
+          135deg,
+          rgba(255, 184, 0, 0.07),
+          rgba(255, 184, 0, 0.02)
+        );
+      }
+      .bc-body {
+        padding: 20px;
+      }
+      .bc-cat {
+        display: inline-flex;
+        background: rgba(0, 232, 122, 0.08);
+        border: 1px solid rgba(0, 232, 122, 0.18);
+        border-radius: 100px;
+        padding: 3px 12px;
+        font-family: "Syne", sans-serif;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--g);
+        margin-bottom: 10px;
+      }
+      .bc-title {
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 16px;
+        color: var(--w);
+        margin-bottom: 8px;
+        line-height: 1.35;
+      }
+      .blog-card:hover .bc-title {
+        color: var(--g);
+      }
+      .bc-desc {
+        font-size: 13px;
+        color: var(--mt);
+        line-height: 1.7;
+        margin-bottom: 14px;
+      }
+      .bc-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 11px;
+        color: var(--mt);
+      }
+      .bc-av {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+      }
+      .blog-list-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+      .blog-cat-filters {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 36px;
+      }
+      .bcf {
+        background: transparent;
+        border: 1px solid var(--b);
+        color: var(--mt);
+        padding: 7px 16px;
+        border-radius: 2px;
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .bcf.sel,
+      .bcf:hover {
+        background: var(--g);
+        color: var(--dk);
+        border-color: var(--g);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cur" id="cur"></div>
+    <div class="crg" id="crg"></div>
+    <nav>
+      <a href="index.html" class="logo"
+        ><div class="li">⚽</div>
+        Ar<span>Play</span></a
+      >
+      <ul class="nl">
+        <li><a href="arplay.html">Acceuil</a></li>
+        <li><a href="matchs.html">Matchs</a></li>
+        <li><a href="classement.html">Classement</a></li>
+        <li><a href="equipes.html">Équipes</a></li>
+        <li><a href="communaute.html">Communauté</a></li>
+        <li><a href="blog.html">Blog</a></li>
+      </ul>
+      <a href="rejoindre.html" class="ncta">Rejoindre</a>
+    </nav>
+    <div class="hero">
+      <div
+        class="hbg"
+        style="
+          background: radial-gradient(
+            ellipse 80% 60% at 50% 20%,
+            rgba(0, 232, 122, 0.05) 0%,
+            transparent 65%
+          );
+        "
+      ></div>
+      <div class="bc"><a href="index.html">Accueil</a> → Blog</div>
+      <h1 class="pt">Le Blog<em>ArPlay</em></h1>
+      <p class="ps">
+        Tactique, interviews, conseils d'entraînement, actualités football —
+        tout ce qui fait vibrer la communauté ArPlay.
+      </p>
+    </div>
+
+    <section>
+      <!-- Featured -->
+      <div class="sl">À la une</div>
+      <div class="blog-grid-hero reveal">
+        <div class="blog-card">
+          <div class="bc-img bc-img-large">📖</div>
+          <div class="bc-body">
+            <span class="bc-cat">Tactique</span>
+            <div class="bc-title">
+              Le pressing haut en 5v5 : guide complet pour dominer le terrain
+            </div>
+            <p class="bc-desc">
+              Comment utiliser le pressing coordonné pour récupérer le ballon
+              rapidement et créer des situations de contre...
+            </p>
+            <div class="bc-meta">
+              <div class="bc-av" style="background: rgba(0, 232, 122, 0.12)">
+                🟢
+              </div>
+              <span>K. Benzara</span><span>·</span><span>8 min de lecture</span
+              ><span>·</span><span>Il y a 2 jours</span>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 20px">
+          <div class="blog-card">
+            <div
+              class="bc-img"
+              style="
+                height: 80px;
+                background: linear-gradient(
+                  135deg,
+                  rgba(255, 80, 80, 0.07),
+                  rgba(255, 80, 80, 0.02)
+                );
+                font-size: 28px;
+              "
+            >
+              🎙️
+            </div>
+            <div class="bc-body">
+              <span class="bc-cat">Interview</span>
+              <div class="bc-title">
+                Samir Ouali : "ArPlay a changé ma façon de jouer"
+              </div>
+              <div class="bc-meta">
+                <div class="bc-av" style="background: rgba(255, 184, 0, 0.12)">
+                  🟡
+                </div>
+                <span>Rédaction</span><span>·</span><span>5 min</span>
+              </div>
+            </div>
+          </div>
+          <div class="blog-card">
+            <div
+              class="bc-img"
+              style="
+                height: 80px;
+                background: linear-gradient(
+                  135deg,
+                  rgba(0, 150, 255, 0.07),
+                  rgba(0, 150, 255, 0.02)
+                );
+                font-size: 28px;
+              "
+            >
+              💪
+            </div>
+            <div class="bc-body">
+              <span class="bc-cat">Entraînement</span>
+              <div class="bc-title">
+                5 exercices pour améliorer ton explosivité sur le terrain
+              </div>
+              <div class="bc-meta">
+                <div class="bc-av" style="background: rgba(0, 150, 255, 0.12)">
+                  🔵
+                </div>
+                <span>T. Marchetti</span><span>·</span><span>6 min</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- All articles -->
+      <div class="sl" style="margin-top: 20px">Tous les articles</div>
+      <div class="blog-cat-filters reveal">
+        <button class="bcf sel" onclick="selFilter(this)">Tout</button>
+        <button class="bcf" onclick="selFilter(this)">Tactique</button>
+        <button class="bcf" onclick="selFilter(this)">Interview</button>
+        <button class="bcf" onclick="selFilter(this)">Entraînement</button>
+        <button class="bcf" onclick="selFilter(this)">Communauté</button>
+        <button class="bcf" onclick="selFilter(this)">Actualité</button>
+      </div>
+      <div class="blog-list-grid reveal">
+        <div class="blog-card">
+          <div
+            class="bc-img"
+            style="
+              height: 110px;
+              background: linear-gradient(
+                135deg,
+                rgba(150, 50, 255, 0.08),
+                rgba(150, 50, 255, 0.02)
+              );
+              font-size: 36px;
+            "
+          >
+            🏆
+          </div>
+          <div class="bc-body">
+            <span class="bc-cat">Tournoi</span>
+            <div class="bc-title">
+              Comment organiser un tournoi parfait sur ArPlay
+            </div>
+            <p class="bc-desc" style="font-size: 12px">
+              Les 10 étapes pour organiser un tournoi mémorable...
+            </p>
+            <div class="bc-meta">
+              <span>4 min</span><span>·</span><span>15 Mar</span>
+            </div>
+          </div>
+        </div>
+        <div class="blog-card">
+          <div
+            class="bc-img"
+            style="
+              height: 110px;
+              background: linear-gradient(
+                135deg,
+                rgba(0, 232, 122, 0.08),
+                rgba(0, 232, 122, 0.02)
+              );
+              font-size: 36px;
+            "
+          >
+            ⚽
+          </div>
+          <div class="bc-body">
+            <span class="bc-cat">Communauté</span>
+            <div class="bc-title">
+              50 000 membres : l'histoire d'une communauté qui grandit
+            </div>
+            <p class="bc-desc" style="font-size: 12px">
+              Comment ArPlay est passé de 500 à 50 000 joueurs en 2 ans...
+            </p>
+            <div class="bc-meta">
+              <span>6 min</span><span>·</span><span>12 Mar</span>
+            </div>
+          </div>
+        </div>
+        <div class="blog-card">
+          <div
+            class="bc-img"
+            style="
+              height: 110px;
+              background: linear-gradient(
+                135deg,
+                rgba(255, 184, 0, 0.08),
+                rgba(255, 184, 0, 0.02)
+              );
+              font-size: 36px;
+            "
+          >
+            🎯
+          </div>
+          <div class="bc-body">
+            <span class="bc-cat">Tactique</span>
+            <div class="bc-title">Maîtriser le tir en première intention</div>
+            <p class="bc-desc" style="font-size: 12px">
+              Technique, placement et décision : tout pour marquer...
+            </p>
+            <div class="bc-meta">
+              <span>7 min</span><span>·</span><span>10 Mar</span>
+            </div>
+          </div>
+        </div>
+        <div class="blog-card">
+          <div
+            class="bc-img"
+            style="
+              height: 110px;
+              background: linear-gradient(
+                135deg,
+                rgba(255, 80, 80, 0.08),
+                rgba(255, 80, 80, 0.02)
+              );
+              font-size: 36px;
+            "
+          >
+            💬
+          </div>
+          <div class="bc-body">
+            <span class="bc-cat">Interview</span>
+            <div class="bc-title">Awa Diallo : du Sénégal à ArPlay</div>
+            <p class="bc-desc" style="font-size: 12px">
+              Comment cette attaquante de Dakar Elite est devenue l'une des...
+            </p>
+            <div class="bc-meta">
+              <span>5 min</span><span>·</span><span>8 Mar</span>
+            </div>
+          </div>
+        </div>
+        <div class="blog-card">
+          <div
+            class="bc-img"
+            style="
+              height: 110px;
+              background: linear-gradient(
+                135deg,
+                rgba(0, 150, 255, 0.08),
+                rgba(0, 150, 255, 0.02)
+              );
+              font-size: 36px;
+            "
+          >
+            🛡️
+          </div>
+          <div class="bc-body">
+            <span class="bc-cat">Entraînement</span>
+            <div class="bc-title">Défense de zone vs défense individuelle</div>
+            <p class="bc-desc" style="font-size: 12px">
+              Quand utiliser quelle stratégie défensive ?
+            </p>
+            <div class="bc-meta">
+              <span>8 min</span><span>·</span><span>6 Mar</span>
+            </div>
+          </div>
+        </div>
+        <div class="blog-card">
+          <div
+            class="bc-img"
+            style="
+              height: 110px;
+              background: linear-gradient(
+                135deg,
+                rgba(0, 200, 200, 0.08),
+                rgba(0, 200, 200, 0.02)
+              );
+              font-size: 36px;
+            "
+          >
+            🌍
+          </div>
+          <div class="bc-body">
+            <span class="bc-cat">Communauté</span>
+            <div class="bc-title">
+              ArPlay dans 38 pays : témoignages du monde entier
+            </div>
+            <p class="bc-desc" style="font-size: 12px">
+              Des joueurs de Tokyo, Dakar, Paris partagent leur expérience...
+            </p>
+            <div class="bc-meta">
+              <span>5 min</span><span>·</span><span>4 Mar</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <script>
+      function selFilter(b) {
+        document
+          .querySelectorAll(".bcf")
+          .forEach((x) => x.classList.remove("sel"));
+        b.classList.add("sel");
+      }
+    </script>
+    <footer>
+      <div class="ft">
+        <div>
+          <a href="index.html" class="fl"
+            ><div class="li" style="width: 28px; height: 28px; font-size: 14px">
+              ⚽
+            </div>
+            Ar<span>Play</span></a
+          >
+          <p class="ftg">
+            La plateforme football qui connecte les joueurs du monde entier.
+          </p>
+          <div class="soc">
+            <a href="#" class="fsb">𝕏</a><a href="#" class="fsb">📸</a
+            ><a href="#" class="fsb">🎵</a>
+          </div>
+        </div>
+        <div class="fc">
+          <h4>Plateforme</h4>
+          <ul>
+            <li><a href="trouver-match.html">Trouver un match</a></li>
+            <li><a href="creer-tournoi.html">Créer un tournoi</a></li>
+            <li><a href="equipes.html">Équipes</a></li>
+            <li><a href="mes-statistiques.html">Mes stats</a></li>
+          </ul>
+        </div>
+        <div class="fc">
+          <h4>Communauté</h4>
+          <ul>
+            <li><a href="forum.html">Forum</a></li>
+            <li><a href="blog.html">Blog</a></li>
+            <li><a href="evenements.html">Événements</a></li>
+            <li><a href="academie.html">Académie</a></li>
+          </ul>
+        </div>
+        <div class="fc">
+          <h4>À propos</h4>
+          <ul>
+            <li><a href="notre-histoire.html">Notre histoire</a></li>
+            <li><a href="valeurs.html">Valeurs</a></li>
+            <li><a href="carrieres.html">Carrières</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="fb">
+        <span class="fcp"
+          >© 2026 <span>ArPlay</span>. Tous droits réservés.</span
+        >
+        <div style="display: flex; gap: 18px">
+          <a
+            href="#"
+            style="font-size: 12px; color: var(--mt); text-decoration: none"
+            >Confidentialité</a
+          ><a
+            href="#"
+            style="font-size: 12px; color: var(--mt); text-decoration: none"
+            >CGU</a
+          ><a
+            href="cookies.html"
+            style="font-size: 12px; color: var(--mt); text-decoration: none"
+            >Cookie</a
+          >
+        </div>
+      </div>
+    </footer>
+    <script>
+      const c = document.getElementById("cur"),
+        r = document.getElementById("crg");
+      let mx = 0,
+        my = 0,
+        rx = 0,
+        ry = 0;
+      document.addEventListener("mousemove", (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        c.style.left = mx - 6 + "px";
+        c.style.top = my - 6 + "px";
+      });
+      (function a() {
+        rx += (mx - rx - 18) * 0.12;
+        ry += (my - ry - 18) * 0.12;
+        r.style.left = rx + "px";
+        r.style.top = ry + "px";
+        requestAnimationFrame(a);
+      })();
+      document
+        .querySelectorAll("a,button,input,select,textarea")
+        .forEach((el) => {
+          el.addEventListener("mouseenter", () => {
+            c.style.transform = "scale(2)";
+            r.style.width = "50px";
+            r.style.height = "50px";
+          });
+          el.addEventListener("mouseleave", () => {
+            c.style.transform = "scale(1)";
+            r.style.width = "36px";
+            r.style.height = "36px";
+          });
+        });
+      window.addEventListener("scroll", () =>
+        document.querySelector("nav").classList.toggle("sc", scrollY > 60),
+      );
+      const obs = new IntersectionObserver(
+        (e) =>
+          e.forEach(
+            (x) => x.isIntersecting && x.target.classList.add("visible"),
+          ),
+        { threshold: 0.1 },
+      );
+      document.querySelectorAll(".reveal").forEach((el) => obs.observe(el));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ArPlay — Connexion</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --green: #00e87a;
+        --dark: #080c0a;
+        --dark2: #0e1410;
+        --dark3: #141a17;
+        --card: #111711;
+        --border: rgba(0, 232, 122, 0.12);
+        --text: #e8f0eb;
+        --muted: #6b7d72;
+        --white: #ffffff;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--dark);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-weight: 300;
+        overflow-x: hidden;
+        cursor: none;
+        min-height: 100vh;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 1000;
+        opacity: 0.4;
+      }
+      .cursor {
+        position: fixed;
+        width: 12px;
+        height: 12px;
+        background: var(--green);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9999;
+        mix-blend-mode: screen;
+      }
+      .cursor-ring {
+        position: fixed;
+        width: 36px;
+        height: 36px;
+        border: 1px solid rgba(0, 232, 122, 0.5);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 9998;
+        transition:
+          width 0.25s,
+          height 0.25s;
+      }
+      nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 900;
+        padding: 20px 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(8, 12, 10, 0.95);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(0, 232, 122, 0.06);
+      }
+      .logo {
+        font-family: "Bebas Neue", cursive;
+        font-size: 32px;
+        letter-spacing: 4px;
+        color: var(--white);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .logo span {
+        color: var(--green);
+      }
+      .logo-icon {
+        width: 36px;
+        height: 36px;
+        background: var(--green);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+      }
+      .nav-signup {
+        font-family: "Syne", sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s;
+        cursor: none;
+      }
+      .nav-signup:hover {
+        color: var(--green);
+      }
+
+      /* MAIN LAYOUT */
+      .login-layout {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 100vh;
+      }
+
+      /* LEFT PANEL */
+      .login-left {
+        background: var(--green);
+        padding: 100px 64px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+      }
+      .login-left-field {
+        position: absolute;
+        right: -80px;
+        bottom: -80px;
+        width: 70%;
+        opacity: 0.08;
+      }
+      .login-left-circles {
+        position: absolute;
+        top: -100px;
+        right: -100px;
+        width: 400px;
+        height: 400px;
+        border-radius: 50%;
+        border: 100px solid rgba(8, 12, 10, 0.08);
+      }
+      .login-left-content {
+        position: relative;
+        z-index: 2;
+      }
+      .login-left h1 {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(60px, 7vw, 96px);
+        line-height: 0.9;
+        letter-spacing: 2px;
+        color: var(--dark);
+        margin-bottom: 24px;
+        animation: fadeUp 0.6s ease both;
+      }
+      .login-left h1 span {
+        display: block;
+        color: rgba(8, 12, 10, 0.35);
+      }
+      .login-left p {
+        font-size: 16px;
+        color: rgba(8, 12, 10, 0.65);
+        line-height: 1.7;
+        max-width: 400px;
+        margin-bottom: 48px;
+        animation: fadeUp 0.6s 0.1s ease both;
+      }
+
+      .stats-login {
+        display: flex;
+        gap: 32px;
+        margin-top: 32px;
+        animation: fadeUp 0.6s 0.2s ease both;
+      }
+      .stat-login-item {
+        text-align: center;
+      }
+      .stat-login-number {
+        font-family: "Bebas Neue", cursive;
+        font-size: 48px;
+        color: var(--dark);
+        letter-spacing: 2px;
+        line-height: 1;
+      }
+      .stat-login-label {
+        font-family: "Syne", sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: rgba(8, 12, 10, 0.55);
+        margin-top: 6px;
+      }
+
+      .testimonial-login {
+        margin-top: 48px;
+        padding: 24px;
+        background: rgba(8, 12, 10, 0.1);
+        border-radius: 8px;
+        animation: fadeUp 0.6s 0.3s ease both;
+      }
+      .testimonial-login-text {
+        font-size: 14px;
+        color: rgba(8, 12, 10, 0.7);
+        line-height: 1.7;
+        font-style: italic;
+        margin-bottom: 14px;
+      }
+      .testimonial-login-author {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .test-login-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: rgba(8, 12, 10, 0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+      }
+      .test-login-name {
+        font-family: "Syne", sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--dark);
+      }
+      .test-login-role {
+        font-size: 11px;
+        color: rgba(8, 12, 10, 0.5);
+      }
+      .stars-login {
+        color: var(--dark);
+        font-size: 12px;
+        margin-bottom: 6px;
+      }
+
+      /* RIGHT PANEL - FORM */
+      .login-right {
+        padding: 100px 64px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+      }
+      .login-right-bg {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          ellipse 60% 60% at 80% 20%,
+          rgba(0, 232, 122, 0.05) 0%,
+          transparent 70%
+        );
+      }
+      .form-wrapper {
+        max-width: 480px;
+        position: relative;
+        z-index: 2;
+        animation: fadeUp 0.6s 0.1s ease both;
+      }
+
+      .form-header {
+        margin-bottom: 40px;
+      }
+      .form-title {
+        font-family: "Bebas Neue", cursive;
+        font-size: clamp(40px, 5vw, 64px);
+        letter-spacing: 2px;
+        color: var(--white);
+        line-height: 1;
+        margin-bottom: 10px;
+      }
+      .form-title em {
+        color: var(--green);
+        font-style: normal;
+      }
+      .form-sub {
+        font-size: 15px;
+        color: var(--muted);
+      }
+      .form-sub a {
+        color: var(--green);
+        text-decoration: none;
+        cursor: none;
+      }
+
+      .form-group {
+        margin-bottom: 24px;
+      }
+      .form-label {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+        display: block;
+      }
+      .form-input {
+        width: 100%;
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 14px 16px;
+        border-radius: 4px;
+        font-family: "DM Sans", sans-serif;
+        font-size: 14px;
+        outline: none;
+        transition: border-color 0.2s;
+        cursor: none;
+      }
+      .form-input::placeholder {
+        color: var(--muted);
+      }
+      .form-input:focus {
+        border-color: rgba(0, 232, 122, 0.5);
+      }
+      .form-input-icon {
+        position: relative;
+      }
+      .form-input-icon .form-input {
+        padding-left: 44px;
+      }
+      .input-icon {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 16px;
+        pointer-events: none;
+      }
+
+      .forgot-password {
+        text-align: right;
+        margin-top: -12px;
+        margin-bottom: 24px;
+      }
+      .forgot-password a {
+        font-size: 12px;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s;
+      }
+      .forgot-password a:hover {
+        color: var(--green);
+      }
+
+      .divider {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin: 24px 0;
+      }
+      .divider::before,
+      .divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+      }
+      .divider-text {
+        font-family: "Syne", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .social-login {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .social-btn {
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        padding: 12px;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-family: "Syne", sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .social-btn:hover {
+        border-color: var(--green);
+        color: var(--green);
+      }
+
+      .btn-login {
+        width: 100%;
+        background: var(--green);
+        color: var(--dark);
+        padding: 16px;
+        border-radius: 4px;
+        font-family: "Syne", sans-serif;
+        font-weight: 800;
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        border: none;
+        cursor: pointer;
+        transition: all 0.25s;
+        margin-top: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      .btn-login:hover {
+        background: var(--white);
+        transform: translateY(-2px);
+        box-shadow: 0 12px 40px rgba(0, 232, 122, 0.3);
+      }
+      .btn-login:active {
+        transform: translateY(0);
+      }
+
+      .form-terms {
+        font-size: 12px;
+        color: var(--muted);
+        text-align: center;
+        margin-top: 24px;
+        line-height: 1.6;
+      }
+      .form-terms a {
+        color: var(--green);
+        text-decoration: none;
+        cursor: none;
+      }
+
+      /* ERROR MESSAGE */
+      .error-message {
+        background: rgba(255, 80, 80, 0.1);
+        border: 1px solid rgba(255, 80, 80, 0.3);
+        border-radius: 4px;
+        padding: 12px 16px;
+        margin-bottom: 20px;
+        color: #ff8080;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .error-message span {
+        font-size: 16px;
+      }
+
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 900px) {
+        nav {
+          padding: 16px 24px;
+        }
+        .login-layout {
+          grid-template-columns: 1fr;
+        }
+        .login-left {
+          display: none;
+        }
+        .login-right {
+          padding: 100px 24px 60px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cursor" id="cursor"></div>
+    <div class="cursor-ring" id="cursorRing"></div>
+
+    <nav>
+      <a href="index.html" class="logo"
+        ><div class="logo-icon">⚽</div>
+        Ar<span>Play</span></a
+      >
+      <a href="rejoindre.html" class="nav-signup">Créer un compte →</a>
+    </nav>
+
+    <div class="login-layout">
+      <!-- LEFT PANEL -->
+      <div class="login-left">
+        <div class="login-left-circles"></div>
+        <svg class="login-left-field" viewBox="0 0 500 700" fill="none">
+          <rect
+            x="10"
+            y="10"
+            width="480"
+            height="680"
+            stroke="#080C0A"
+            stroke-width="3"
+          />
+          <line
+            x1="10"
+            y1="350"
+            x2="490"
+            y2="350"
+            stroke="#080C0A"
+            stroke-width="2"
+          />
+          <circle cx="250" cy="350" r="70" stroke="#080C0A" stroke-width="2" />
+          <rect
+            x="170"
+            y="10"
+            width="160"
+            height="110"
+            stroke="#080C0A"
+            stroke-width="2"
+          />
+          <rect
+            x="170"
+            y="580"
+            width="160"
+            height="110"
+            stroke="#080C0A"
+            stroke-width="2"
+          />
+          <rect
+            x="80"
+            y="10"
+            width="340"
+            height="210"
+            stroke="#080C0A"
+            stroke-width="2"
+          />
+          <rect
+            x="80"
+            y="480"
+            width="340"
+            height="210"
+            stroke="#080C0A"
+            stroke-width="2"
+          />
+        </svg>
+        <div class="login-left-content">
+          <h1>Content de <span>te revoir</span></h1>
+          <p>
+            Connecte-toi pour retrouver ta communauté, tes stats et organiser
+            tes prochains matchs.
+          </p>
+          <div class="stats-login">
+            <div class="stat-login-item">
+              <div class="stat-login-number" id="statJoueurs">—</div>
+              <div class="stat-login-label">Joueurs actifs</div>
+            </div>
+            <div class="stat-login-item">
+              <div class="stat-login-number" id="statMatchs">—</div>
+              <div class="stat-login-label">Matchs joués</div>
+            </div>
+          </div>
+          <div class="testimonial-login">
+            <div class="stars-login">★★★★★</div>
+            <p class="testimonial-login-text">
+              "ArPlay m'a permis de retrouver des coéquipiers et de progresser
+              chaque semaine. La meilleure communauté football !"
+            </p>
+            <div class="testimonial-login-author">
+              <div class="test-login-avatar">🟢</div>
+              <div>
+                <div class="test-login-name">Sophie M.</div>
+                <div class="test-login-role">Joueuse active · 32 matchs</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL - FORM -->
+      <div class="login-right">
+        <div class="login-right-bg"></div>
+        <div class="form-wrapper">
+          <div class="form-header">
+            <h2 class="form-title">Connexion</h2>
+            <p class="form-sub">
+              Pas encore de compte ? <a href="rejoindre.html">Inscris-toi</a>
+            </p>
+          </div>
+
+          <div id="errorContainer" style="display: none" class="error-message">
+            <span>⚠️</span>
+            <span id="errorText">Email ou mot de passe incorrect</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <div class="form-input-icon">
+              <span class="input-icon">✉️</span>
+              <input
+                type="email"
+                class="form-input"
+                id="loginEmail"
+                placeholder="karim@example.com"
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Mot de passe</label>
+            <div class="form-input-icon">
+              <span class="input-icon">🔒</span>
+              <input
+                type="password"
+                class="form-input"
+                id="loginPassword"
+                placeholder="Ton mot de passe"
+              />
+            </div>
+          </div>
+
+          <div class="forgot-password">
+            <a href="#" onclick="forgotPassword()">Mot de passe oublié ?</a>
+          </div>
+
+          <button class="btn-login" onclick="handleLogin()">
+            <span>⚡</span> Se connecter
+          </button>
+
+          <div class="divider"><span class="divider-text">Ou</span></div>
+
+          <div class="social-login">
+            <button class="social-btn" onclick="socialLogin('google')">
+              🔵 Google
+            </button>
+            <button class="social-btn" onclick="socialLogin('apple')">
+              🍎 Apple
+            </button>
+          </div>
+
+          <p class="form-terms">
+            En te connectant, tu acceptes nos
+            <a href="#">conditions d'utilisation</a> et notre
+            <a href="#">politique de confidentialité</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Curseur personnalisé
+      const cursor = document.getElementById("cursor"),
+        ring = document.getElementById("cursorRing");
+      let mx = 0,
+        my = 0,
+        rx = 0,
+        ry = 0;
+      document.addEventListener("mousemove", (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        cursor.style.left = mx - 6 + "px";
+        cursor.style.top = my - 6 + "px";
+      });
+      (function anim() {
+        rx += (mx - rx - 18) * 0.12;
+        ry += (my - ry - 18) * 0.12;
+        ring.style.left = rx + "px";
+        ring.style.top = ry + "px";
+        requestAnimationFrame(anim);
+      })();
+      document.querySelectorAll("a,button,input").forEach((el) => {
+        el.addEventListener("mouseenter", () => {
+          cursor.style.transform = "scale(2)";
+          ring.style.width = "50px";
+          ring.style.height = "50px";
+        });
+        el.addEventListener("mouseleave", () => {
+          cursor.style.transform = "scale(1)";
+          ring.style.width = "36px";
+          ring.style.height = "36px";
+        });
+      });
+
+      // Simulation de statistiques
+      function updateStats() {
+        const joueursEl = document.getElementById("statJoueurs");
+        const matchsEl = document.getElementById("statMatchs");
+
+        // Récupérer depuis localStorage ou définir des valeurs par défaut
+        let totalVisitors = localStorage.getItem("arplay_total_visitors");
+        if (!totalVisitors) {
+          totalVisitors = Math.floor(Math.random() * 500) + 50;
+          localStorage.setItem("arplay_total_visitors", totalVisitors);
+        }
+
+        let totalMatches = localStorage.getItem("arplay_total_matches");
+        if (!totalMatches) {
+          totalMatches = Math.floor(Math.random() * 200) + 20;
+          localStorage.setItem("arplay_total_matches", totalMatches);
+        }
+
+        function formatNumber(num) {
+          if (num >= 1000) return (num / 1000).toFixed(1) + "K";
+          return num.toString();
+        }
+
+        if (joueursEl)
+          joueursEl.innerHTML = formatNumber(parseInt(totalVisitors));
+        if (matchsEl) matchsEl.innerHTML = formatNumber(parseInt(totalMatches));
+      }
+
+      updateStats();
+
+      // Fonction de connexion
+      function handleLogin() {
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = document.getElementById("loginPassword").value;
+        const errorContainer = document.getElementById("errorContainer");
+
+        // Réinitialiser l'erreur
+        errorContainer.style.display = "none";
+
+        // Validation simple
+        if (!email) {
+          showError("Veuillez entrer votre email");
+          return;
+        }
+        if (!email.includes("@")) {
+          showError("Veuillez entrer un email valide");
+          return;
+        }
+        if (!password) {
+          showError("Veuillez entrer votre mot de passe");
+          return;
+        }
+        if (password.length < 6) {
+          showError("Le mot de passe doit contenir au moins 6 caractères");
+          return;
+        }
+
+        // Vérifier si l'utilisateur existe dans localStorage (simulation d'inscription)
+        const savedUser = localStorage.getItem("arplay_user");
+
+        if (savedUser) {
+          try {
+            const userData = JSON.parse(savedUser);
+            // Vérifier les identifiants (simulation simple)
+            if (userData.email === email) {
+              // Connexion réussie
+              localStorage.setItem("arplay_logged_in", "true");
+              localStorage.setItem(
+                "arplay_current_user",
+                JSON.stringify({
+                  email: email,
+                  nom: userData.nom,
+                  prenom: userData.prenom,
+                  loginTime: new Date().toISOString(),
+                }),
+              );
+
+              // Animation de succès
+              const btn = document.querySelector(".btn-login");
+              btn.innerHTML = "<span>✓</span> Connexion réussie !";
+              btn.style.background = "var(--green)";
+
+              setTimeout(() => {
+                window.location.href = "index.html";
+              }, 1000);
+              return;
+            }
+          } catch (e) {}
+        }
+
+        // Si pas d'utilisateur inscrit ou identifiants incorrects, vérifier avec des comptes de démo
+        const demoAccounts = [
+          {
+            email: "demo@arplay.com",
+            password: "demo123",
+            name: "Joueur Démo",
+          },
+          { email: "test@arplay.com", password: "test123", name: "Test User" },
+        ];
+
+        const demoMatch = demoAccounts.find(
+          (acc) => acc.email === email && acc.password === password,
+        );
+
+        if (demoMatch) {
+          localStorage.setItem("arplay_logged_in", "true");
+          localStorage.setItem(
+            "arplay_current_user",
+            JSON.stringify({
+              email: email,
+              nom: demoMatch.name,
+              prenom: demoMatch.name.split(" ")[0],
+              isDemo: true,
+              loginTime: new Date().toISOString(),
+            }),
+          );
+
+          const btn = document.querySelector(".btn-login");
+          btn.innerHTML = "<span>✓</span> Connexion réussie !";
+          btn.style.background = "var(--green)";
+
+          setTimeout(() => {
+            window.location.href = "index.html";
+          }, 1000);
+          return;
+        }
+
+        // Si aucun compte trouvé, proposer de s'inscrire
+        showError(
+          "Email ou mot de passe incorrect. <a href='rejoindre.html' style='color:var(--green)'>Créer un compte</a>",
+        );
+      }
+
+      function showError(message) {
+        const errorContainer = document.getElementById("errorContainer");
+        const errorText = document.getElementById("errorText");
+        errorText.innerHTML = message;
+        errorContainer.style.display = "flex";
+
+        // Faire disparaître l'erreur après 5 secondes
+        setTimeout(() => {
+          if (errorContainer.style.display === "flex") {
+            errorContainer.style.display = "none";
+          }
+        }, 5000);
+      }
+
+      function forgotPassword() {
+        const email = document.getElementById("loginEmail").value;
+        if (!email || !email.includes("@")) {
+          showError(
+            "Veuillez entrer votre email pour réinitialiser votre mot de passe",
+          );
+          return;
+        }
+
+        alert(
+          `Un email de réinitialisation a été envoyé à ${email} (simulation).\n\nFonctionnalité à venir dans la version finale.`,
+        );
+      }
+
+      function socialLogin(provider) {
+        alert(
+          `Connexion avec ${provider} - Fonctionnalité à venir bientôt !\n\nCette fonctionnalité sera disponible dans la prochaine mise à jour.`,
+        );
+      }
+
+      // Gestion de la touche Entrée
+      document.addEventListener("keypress", function (e) {
+        if (e.key === "Enter") {
+          const email = document.getElementById("loginEmail");
+          const password = document.getElementById("loginPassword");
+          if (
+            document.activeElement === email ||
+            document.activeElement === password
+          ) {
+            handleLogin();
+          }
+        }
+      });
+
+      // Pré-remplir avec un compte démo pour faciliter les tests
+      const demoEmail = document.getElementById("loginEmail");
+      const demoPassword = document.getElementById("loginPassword");
+      if (demoEmail && demoPassword) {
+        // Optionnel: pré-remplir avec un compte démo pour le développement
+        // demoEmail.value = "demo@arplay.com";
+        // demoPassword.value = "demo123";
+      }
+    </script>
+  </body>
+</html>

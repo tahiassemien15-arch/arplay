@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Arplay</title>
+
+    <!-- SDK Firebase (Garde uniquement l'essentiel) -->
+    <script defer src="/__/firebase/12.11.0/firebase-app-compat.js"></script>
+    <script defer src="/__/firebase/12.11.0/firebase-auth-compat.js"></script>
+    <script
+      defer
+      src="/__/firebase/12.11.0/firebase-firestore-compat.js"
+    ></script>
+    <script
+      defer
+      src="/__/firebase/12.11.0/firebase-functions-compat.js"
+    ></script>
+    <script defer src="/__/firebase/init.js?useEmulator=false"></script>
+
+    <style media="screen">
+      body {
+        background: #f0f2f5;
+        color: #1c1e21;
+        font-family: "Segoe UI", Roboto, sans-serif;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+      #message {
+        background: white;
+        max-width: 450px;
+        width: 90%;
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        text-align: center;
+      }
+      #message h2 {
+        color: #4285f4;
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 10px;
+      }
+      #message h1 {
+        font-size: 28px;
+        margin: 0 0 20px;
+        color: #202124;
+      }
+      #message p {
+        line-height: 1.6;
+        color: #5f6368;
+        margin-bottom: 30px;
+      }
+      #message .btn {
+        display: inline-block;
+        background: #4285f4;
+        color: white;
+        padding: 12px 30px;
+        border-radius: 50px;
+        text-decoration: none;
+        font-weight: bold;
+        transition: background 0.3s;
+      }
+      #message .btn:hover {
+        background: #3367d6;
+      }
+      #load {
+        position: absolute;
+        bottom: 20px;
+        width: 100%;
+        color: #9aa0a6;
+        text-align: center;
+        font-size: 12px;
+      }
+      .status-dot {
+        height: 10px;
+        width: 10px;
+        background-color: #34a853;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="message">
+      <h2><span class="status-dot"></span> Projet en ligne</h2>
+      <h1>Arplay AI</h1>
+      <p>
+        Bienvenue Tahiassemien ! Ton infrastructure Firebase est prête. <br />Le
+        moteur <b>Genkit (Gemini 1.5)</b> est en cours de déploiement depuis
+        Abidjan.
+      </p>
+
+      <a class="btn" href="#">Démarrer l'expérience</a>
+    </div>
+
+    <p id="load">Initialisation de Firebase...</p>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const loadEl = document.querySelector("#load");
+        try {
+          let app = firebase.app();
+          loadEl.textContent = `Connecté à Firebase : ${app.options.projectId}`;
+        } catch (e) {
+          console.error(e);
+          loadEl.textContent = "Erreur de connexion Firebase.";
+        }
+      });
+    </script>
+  </body>
+</html>
